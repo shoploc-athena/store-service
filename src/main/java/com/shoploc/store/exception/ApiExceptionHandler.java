@@ -1,5 +1,9 @@
 package com.shoploc.store.exception;
 
+import java.sql.SQLException;
+import com.shoploc.store.store.ArticleController;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -14,5 +18,35 @@ public class ApiExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
         problem.setProperty("code", "STORE_NOT_FOUND");
         return problem;
+    }
+
+    @ExceptionHandler(ArticleNotFoundException.class)
+    public ProblemDetail handleArticleNotFound(ArticleNotFoundException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+        problem.setProperty("code", "ARTICLE_NOT_FOUND");
+        return problem;
+    }
+
+    @RestControllerAdvice(assignableTypes = ArticleController.class)
+    public static class ArticleConflicts {
+        @ExceptionHandler(OptimisticLockingFailureException.class)
+        public ProblemDetail handleStaleArticleVersion(OptimisticLockingFailureException e) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Stale article version");
+            problem.setProperty("code", "STALE_ARTICLE_VERSION");
+            return problem;
+        }
+
+        @ExceptionHandler(DataIntegrityViolationException.class)
+        public ProblemDetail handleDuplicateArticleName(DataIntegrityViolationException e) {
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause instanceof SQLException sql && "23505".equals(sql.getSQLState())
+                        && sql.getMessage() != null && sql.getMessage().contains("article_name_unique_per_store")) {
+                    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Article name already used");
+                    problem.setProperty("code", "ARTICLE_NAME_ALREADY_USED");
+                    return problem;
+                }
+            }
+            throw e;
+        }
     }
 }

@@ -4,14 +4,14 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import com.shoploc.store.exception.ArticleNotFoundException;
 import com.shoploc.store.security.StoreOwnershipChecker;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ArticleService {
@@ -45,9 +45,9 @@ public class ArticleService {
     public ArticleResponse update(UUID storeId, UUID articleId, Jwt jwt, UpdateDetails details) {
         ownership.requireOwnedStore(storeId, jwt);
         Article article = articles.findByIdAndStoreId(articleId, storeId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Article not found"));
+                .orElseThrow(() -> new ArticleNotFoundException(articleId));
         if (!article.getVersion().equals(details.version())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Stale article version");
+            throw new OptimisticLockingFailureException("Stale article version");
         }
         article.setName(details.name());
         article.setDescription(details.description());

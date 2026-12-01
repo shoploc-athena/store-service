@@ -47,10 +47,10 @@ public class ImageProcessor {
         // A record compares arrays by address: we compare their content instead.
         @Override
         public boolean equals(Object other) {
-            return other instanceof ProcessedImage that
-                    && Arrays.equals(bytes, that.bytes)
-                    && contentType.equals(that.contentType)
-                    && extension.equals(that.extension);
+            return other instanceof ProcessedImage(byte[] otherBytes, String otherType, String otherExtension)
+                    && Arrays.equals(bytes, otherBytes)
+                    && contentType.equals(otherType)
+                    && extension.equals(otherExtension);
         }
 
         @Override

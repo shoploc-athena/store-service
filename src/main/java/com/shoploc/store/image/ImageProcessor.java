@@ -5,9 +5,12 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.Closeable;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Locale;
+import java.util.Objects;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -40,19 +43,37 @@ public class ImageProcessor {
 
     /** The clean image, ready to be stored. */
     public record ProcessedImage(byte[] bytes, String contentType, String extension) {
+
+        // A record compares arrays by address: we compare their content instead.
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof ProcessedImage that
+                    && Arrays.equals(bytes, that.bytes)
+                    && contentType.equals(that.contentType)
+                    && extension.equals(that.extension);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Objects.hash(contentType, extension) + Arrays.hashCode(bytes);
+        }
+
+        @Override
+        public String toString() {
+            return "ProcessedImage[" + bytes.length + " bytes, " + contentType + "]";
+        }
     }
 
     public ProcessedImage process(byte[] upload) {
         try (ImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(upload))) {
             ImageReader reader = findReader(input);
-            try {
+            // The reader is released automatically at the end of the block
+            try (Closeable disposeReader = reader::dispose) {
                 reader.setInput(input);
                 checkNumberOfPixels(reader);
                 BufferedImage original = reader.read(0);
                 String format = reader.getFormatName().toLowerCase(Locale.ROOT);
                 return write(resize(original, format), format);
-            } finally {
-                reader.dispose();
             }
         } catch (ImageException e) {
             throw e;
@@ -111,22 +132,20 @@ public class ImageProcessor {
     /** Writes the pixels only: no metadata is given to the writer, so none is written. */
     private static ProcessedImage write(BufferedImage image, String format) throws IOException {
         ImageWriter writer = ImageIO.getImageWritersByFormatName(format).next();
-        try {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        // The writer and the output stream are released automatically at the end of the block
+        try (Closeable disposeWriter = writer::dispose;
+             ImageOutputStream output = new MemoryCacheImageOutputStream(bytes)) {
             ImageWriteParam parameters = writer.getDefaultWriteParam();
             if (JPEG.equals(format)) {
                 parameters.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
                 parameters.setCompressionQuality(JPEG_QUALITY);
             }
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            try (ImageOutputStream output = new MemoryCacheImageOutputStream(bytes)) {
-                writer.setOutput(output);
-                writer.write(null, new IIOImage(image, null, null), parameters);
-            }
-            return JPEG.equals(format)
-                    ? new ProcessedImage(bytes.toByteArray(), "image/jpeg", "jpg")
-                    : new ProcessedImage(bytes.toByteArray(), "image/png", "png");
-        } finally {
-            writer.dispose();
+            writer.setOutput(output);
+            writer.write(null, new IIOImage(image, null, null), parameters);
         }
+        return JPEG.equals(format)
+                ? new ProcessedImage(bytes.toByteArray(), "image/jpeg", "jpg")
+                : new ProcessedImage(bytes.toByteArray(), "image/png", "png");
     }
 }

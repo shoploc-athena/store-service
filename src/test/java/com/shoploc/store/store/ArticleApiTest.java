@@ -8,16 +8,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import javax.crypto.spec.SecretKeySpec;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.shoploc.store.TestcontainersConfiguration;
 import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,7 +29,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -57,19 +63,31 @@ class ArticleApiTest {
     @Autowired StoreRepository stores;
     @Autowired ArticleRepository articles;
     @Autowired StockRepository stocks;
+    @Autowired JdbcTemplate jdbc;
     @MockitoSpyBean StockRepository stockSpy;
+    @MockitoSpyBean ArticleRepository articleSpy;
 
     private UUID owner;
     private UUID storeId;
     private String ownerToken;
     private String path;
+    private final List<UUID> createdStores = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
         owner = UUID.randomUUID();
-        storeId = stores.saveAndFlush(new Store(owner, "Test store", "Address", StoreStatus.ACTIVE, 30)).getId();
+        storeId = createStore("Test store");
         ownerToken = token(owner, "MERCHANT", "lille", Instant.now().plusSeconds(600), SECRET);
         path = "/api/stores/" + storeId + "/articles";
+    }
+
+    @AfterEach
+    void cleanUp() {
+        for (UUID id : createdStores) {
+            jdbc.update("DELETE FROM stock WHERE article_id IN (SELECT id FROM article WHERE store_id = ?)", id);
+            jdbc.update("DELETE FROM article WHERE store_id = ?", id);
+            jdbc.update("DELETE FROM store WHERE id = ?", id);
+        }
     }
 
     @Test
@@ -94,8 +112,10 @@ class ArticleApiTest {
         JsonNode first = create("{\"name\":\"Bread\",\"priceCents\":0,\"type\":\"PRODUCT\"}");
         assertThat(first.path("availableQuantity").intValue()).isZero();
         mvc.perform(post(path).header("Authorization", bearer(ownerToken)).contentType(MediaType.APPLICATION_JSON)
-                .content(SERVICE.replace("Delivery", "Bread"))).andExpect(status().isConflict());
-        UUID other = stores.saveAndFlush(new Store(owner, "Other", "Address", StoreStatus.ACTIVE, 30)).getId();
+                .content(SERVICE.replace("Delivery", "Bread"))).andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("ARTICLE_NAME_ALREADY_USED"));
+        UUID other = createStore("Other");
         mvc.perform(post("/api/stores/" + other + "/articles").header("Authorization", bearer(ownerToken))
                 .contentType(MediaType.APPLICATION_JSON).content(PRODUCT)).andExpect(status().isCreated());
     }
@@ -141,7 +161,9 @@ class ArticleApiTest {
         assertThat(changed.path("availableQuantity").intValue()).isEqualTo(7);
         assertThat(changed.path("version").intValue()).isEqualTo(1);
         mvc.perform(put(articlePath).header("Authorization", bearer(ownerToken))
-                .contentType(MediaType.APPLICATION_JSON).content(update)).andExpect(status().isConflict());
+                .contentType(MediaType.APPLICATION_JSON).content(update)).andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("STALE_ARTICLE_VERSION"));
         String unpublish = update.replace("true", "false").replace("\"version\":0", "\"version\":1");
         mvc.perform(put(articlePath).header("Authorization", bearer(ownerToken))
                 .contentType(MediaType.APPLICATION_JSON).content(unpublish)).andExpect(status().isOk());
@@ -152,7 +174,9 @@ class ArticleApiTest {
         mvc.perform(put(articlePath).header("Authorization", bearer(ownerToken))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(unpublish.replace("New bread", "Delivery").replace("\"version\":1", "\"version\":2")))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("ARTICLE_NAME_ALREADY_USED"));
         mvc.perform(delete(articlePath).header("Authorization", bearer(ownerToken))).andExpect(status().isMethodNotAllowed());
     }
 
@@ -177,7 +201,21 @@ class ArticleApiTest {
                 .header("Authorization", bearer(ownerToken)).contentType(MediaType.APPLICATION_JSON)
                 .content(update)).andExpect(status().isNotFound());
         mvc.perform(put(path + "/" + UUID.randomUUID()).header("Authorization", bearer(ownerToken))
-                .contentType(MediaType.APPLICATION_JSON).content(update)).andExpect(status().isNotFound());
+                .contentType(MediaType.APPLICATION_JSON).content(update)).andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("ARTICLE_NOT_FOUND"));
+    }
+
+    @Test
+    void concurrentUpdateReturnsStaleVersionProblem() throws Exception {
+        JsonNode created = create(PRODUCT);
+        doThrow(new OptimisticLockingFailureException("concurrent update")).when(articleSpy).saveAndFlush(any(Article.class));
+        mvc.perform(put(path + "/" + created.path("id").asString()).header("Authorization", bearer(ownerToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Bread\",\"priceCents\":125,\"published\":false,\"version\":0}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("STALE_ARTICLE_VERSION"));
     }
 
     @Test
@@ -229,6 +267,12 @@ class ArticleApiTest {
                 .andExpect(status().isCreated()).andReturn();
         assertThat(result.getResponse().getHeader("Location")).isNotBlank();
         return JSON.readTree(result.getResponse().getContentAsString());
+    }
+
+    private UUID createStore(String name) {
+        UUID id = stores.saveAndFlush(new Store(owner, name, "Address", StoreStatus.ACTIVE, 30)).getId();
+        createdStores.add(id);
+        return id;
     }
 
     private static String bearer(String token) {

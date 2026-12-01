@@ -56,6 +56,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Public routes (the order matters: the first matching rule wins)
                         .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/articles/*/images/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/stores/{id}", "/api/stores/{id}/opening-hours").permitAll()
                         .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         // Merchant routes

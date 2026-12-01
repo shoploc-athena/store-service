@@ -18,14 +18,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @Transactional
 class CatalogRepositoryTest {
-    @Autowired CatalogRepository catalog;
+    @Autowired CatalogService catalog;
     @Autowired EntityManager entityManager;
     @Autowired EntityManagerFactory entityManagerFactory;
 
@@ -49,7 +48,7 @@ class CatalogRepositoryTest {
 
     @Test
     void filtersPublishedArticlesFromActiveStoresAndComputesAvailability() {
-        var result = catalog.findPublishedInActiveStores(null, PageRequest.of(0, 20));
+        var result = catalog.list(null, 0, 20);
 
         assertThat(result.getContent()).extracting(CatalogArticle::name)
                 .containsExactly("Apples", "Bread", "Cake", "Delivery");
@@ -66,12 +65,12 @@ class CatalogRepositoryTest {
 
     @Test
     void filtersByStoreAndPaginatesInNameOrder() {
-        var first = catalog.findPublishedInActiveStores(active.getId(), PageRequest.of(0, 2));
-        var second = catalog.findPublishedInActiveStores(active.getId(), PageRequest.of(1, 2));
+        var first = catalog.list(active.getId(), 0, 2);
+        var second = catalog.list(active.getId(), 1, 2);
         assertThat(first.getTotalElements()).isEqualTo(3);
         assertThat(first.getContent()).extracting(CatalogArticle::name).containsExactly("Bread", "Cake");
         assertThat(second.getContent()).extracting(CatalogArticle::name).containsExactly("Delivery");
-        assertThat(catalog.findPublishedInActiveStores(UUID.randomUUID(), PageRequest.of(0, 20))).isEmpty();
+        assertThat(catalog.list(UUID.randomUUID(), 0, 20)).isEmpty();
     }
 
     @Test
@@ -81,13 +80,13 @@ class CatalogRepositoryTest {
         try {
             statistics.setStatisticsEnabled(true);
             statistics.clear();
-            catalog.findPublishedInActiveStores(null, PageRequest.of(0, 1));
+            catalog.list(null, 0, 1);
             long oneArticle = statistics.getPrepareStatementCount();
             entityManager.clear();
             statistics.clear();
-            catalog.findPublishedInActiveStores(null, PageRequest.of(0, 3));
+            catalog.list(null, 0, 3);
             long threeArticles = statistics.getPrepareStatementCount();
-            assertThat(oneArticle).isEqualTo(2);
+            assertThat(oneArticle).isEqualTo(3);
             assertThat(threeArticles).isEqualTo(oneArticle);
         } finally {
             statistics.setStatisticsEnabled(previouslyEnabled);

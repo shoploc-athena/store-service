@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /** Turns our exceptions into HTTP errors (format application/problem+json). */
 @RestControllerAdvice
@@ -25,6 +26,19 @@ public class ApiExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
         problem.setProperty("code", "ARTICLE_NOT_FOUND");
         return problem;
+    }
+
+    @ExceptionHandler(ImageException.class)
+    public ProblemDetail handleImage(ImageException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(e.getStatus(), e.getMessage());
+        problem.setProperty("code", e.getCode());
+        return problem;
+    }
+
+    /** Thrown by Spring before our code runs, when the file is bigger than spring.servlet.multipart.max-file-size. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail handleUploadTooLarge(MaxUploadSizeExceededException e) {
+        return handleImage(ImageException.tooLarge("The uploaded file is too large"));
     }
 
     @RestControllerAdvice(assignableTypes = ArticleController.class)

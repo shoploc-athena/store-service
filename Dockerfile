@@ -13,8 +13,8 @@ RUN mvn -B package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
-# Run as a non-root user
-RUN useradd --system app
+# Run as a non-root user. The images are stored in /data/images.
+RUN useradd --system app && mkdir -p /data/images && chown app /data/images
 USER app
 
 COPY --from=build /app/target/*.jar app.jar

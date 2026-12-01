@@ -129,6 +129,8 @@ services must not include it. Names are unique within each store.
 
 Updates contain `name`, `description`, `priceCents`, `published`, and the current `version` from the
 previous response; the article type cannot be changed. Duplicate names and stale versions return `409`.
+These errors use `application/problem+json` with codes `ARTICLE_NAME_ALREADY_USED` and
+`STALE_ARTICLE_VERSION`; a missing article returns `404` with code `ARTICLE_NOT_FOUND`.
 There is no delete endpoint: set `published` to `false` to unpublish. Product responses include
 `availableQuantity` and `reservedQuantity`. Authentication failures return `401`; a merchant who is
 not the owner receives `403`. Prices are stored as integer cents.

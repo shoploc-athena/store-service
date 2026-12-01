@@ -98,6 +98,19 @@ docker stop store-db && docker rm store-db
 
 The full stack (database, services, gateway) is started from the `shoploc-infra` repository.
 
+## Article images
+
+| Method | Route | Access | Description |
+|---|---|---|---|
+| POST | `/api/stores/{storeId}/articles/{articleId}/images` | Owner | Upload an image (`multipart/form-data`, field `file`) |
+| DELETE | `/api/stores/{storeId}/articles/{articleId}/images/{imageId}` | Owner | Delete an image |
+| GET | `/api/articles/{articleId}/images/{imageId}` | Public | Download an image (published articles only) |
+
+Rules: JPEG or PNG only (checked on the content, not on the file name), 2 MB maximum, 3 images maximum per article.
+Images are resized to 1200 px maximum and rewritten without metadata (EXIF and GPS position are removed).
+Errors: `415 UNSUPPORTED_IMAGE_TYPE`, `413 IMAGE_TOO_LARGE`, `409 IMAGE_LIMIT_REACHED`, `404 IMAGE_NOT_FOUND`.
+In Docker, mount a volume on `/data/images` (see `shoploc-infra`) or the images are lost when the container is recreated.
+
 ## Configuration
 
 All settings can be overridden with environment variables.
@@ -109,6 +122,7 @@ All settings can be overridden with environment variables.
 | `DB_PASSWORD` | `shoploc` | Database password |
 | `CITY` | Required | City accepted in the authentication token (for example `lille`) |
 | `JWT_SECRET` | Required | Shared HS256 secret used by `user-service`, at least 32 UTF-8 bytes |
+| `IMAGES_DIR` | `/data/images` | Folder where article images are stored (mount a volume on it in Docker) |
 
 Never commit real secrets. Use environment variables or a local `.env` file (ignored by Git).
 
@@ -140,7 +154,6 @@ authenticate using cookies, HTTP sessions, or token query parameters, so browser
 attach authentication credentials to cross-site requests. CSRF protection is disabled for these endpoints
 on that basis. If cookie- or session-based authentication is added, CSRF protection must be reconsidered
 before enabling it.
-
 
 ## Authentication
 

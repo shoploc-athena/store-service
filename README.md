@@ -130,10 +130,61 @@ Never commit real secrets. Use environment variables or a local `.env` file (ign
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/products` | List products |
+| GET | `/api/products?storeId=&page=0&size=20` | Public, paginated catalogue of published articles from active stores |
 | POST | `/api/stores/{storeId}/articles` | Create an article and, for products, its initial stock |
 | PUT | `/api/stores/{storeId}/articles/{id}` | Update an article, including publication status |
 | GET | `/api/stores/{storeId}/articles?page=0&size=20` | List the owner's published and unpublished articles |
+
+### Public catalogue
+
+`GET /api/products` requires no authentication. It includes only published
+articles from stores whose status is `ACTIVE`. The optional `storeId` is a UUID;
+an unknown store returns an empty page. Omit the parameter to browse all stores.
+
+Pages are zero-based (`page=0` by default), with `size=20` by default and a maximum
+of 100. Invalid integers, negative pages, sizes outside 1–100, invalid store IDs,
+and offsets exceeding the database pagination range return `400 Bad Request`.
+An otherwise valid page beyond the last result returns `200 OK` with empty
+`content` and the total matching article count. Ordering is always by article
+name, then ID for stable pagination; clients cannot override it with `sort`.
+
+The response contains `content` and pagination metadata (`number`, `size`,
+`totalElements`, `totalPages`). Each article contains exactly:
+
+```json
+{
+  "id": "article-uuid",
+  "storeId": "store-uuid",
+  "storeName": "Maison Levain",
+  "name": "Bread",
+  "description": "Fresh bread",
+  "priceCents": 125,
+  "type": "PRODUCT",
+  "inStock": true,
+  "images": [
+    { "id": "image-uuid", "url": "/api/articles/article-uuid/images/image-uuid" }
+  ]
+}
+```
+
+`type` is `PRODUCT` or `SERVICE`. Products are in stock only when their available
+quantity is positive; services are always in stock. Images are ordered by
+creation time, then ID; articles without images return `images: []`.
+Exact stock quantities, reservation counts, file names and other internal image
+metadata are never exposed.
+
+Pagination selects article IDs in the database before fetching article details,
+stores, stocks and images in one joined query. This avoids collection-fetch
+pagination in memory and incomplete image lists. A non-empty page needs at most
+three SQL queries (IDs, optional count, joined details), independent of the number
+of articles and images. HTTP integration tests check this through JSON
+serialization; test fixtures are rolled back after every test.
+
+This replaces the walking-skeleton response (a bare array from the legacy
+`product` table). Clients must now read `content`, use UUID article IDs, and
+display integer `priceCents` rather than the old decimal `price`.
+
+### Store owner articles
 
 Article endpoints require a bearer JWT issued for the configured city by `user-service` and a merchant
 whose user ID matches the store owner. Create requests contain `name` (1–150 characters), optional

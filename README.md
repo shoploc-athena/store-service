@@ -134,6 +134,31 @@ Never commit real secrets. Use environment variables or a local `.env` file (ign
 | POST | `/api/stores/{storeId}/articles` | Create an article and, for products, its initial stock |
 | PUT | `/api/stores/{storeId}/articles/{id}` | Update an article, including publication status |
 | GET | `/api/stores/{storeId}/articles?page=0&size=20` | List the owner's published and unpublished articles |
+| POST | `/api/stores` | Create the store of the authenticated merchant |
+
+### Create a store
+
+`POST /api/stores` (role `MERCHANT`). The store is `ACTIVE` at once, since the merchant account was
+already validated by the association. A merchant account has a single store.
+
+| Field | Rule |
+|---|---|
+| `name` | Required, 1 to 150 characters |
+| `description` | Optional, up to 2000 characters |
+| `address` | Required, 1 to 255 characters |
+| `latitude`, `longitude` | Optional, both or none; latitude from -90 to 90, longitude from -180 to 180; rounded to 6 decimals. A store without coordinates is visible but left out of itineraries. |
+| `pickupExpiryDelayMin` | Optional integer greater than 0, default `60` (minutes a ready order stays available) |
+
+The owner is always the user of the token (`sub`) and the status is always `ACTIVE`: these values are
+never read from the body. The response contains the store with its `id` and `version`, and the
+`Location` header gives its URL.
+
+| Status | Meaning |
+|---|---|
+| `201` | Store created |
+| `400` | Invalid field (`VALIDATION_ERROR`, with the list of `errors`) or malformed JSON / wrong type (`INVALID_BODY`) |
+| `401` / `403` | No valid token / the caller is not a merchant |
+| `409` | The merchant already has a store (`STORE_ALREADY_EXISTS`); also guaranteed by a unique constraint on `owner_id` |
 
 Article endpoints require a bearer JWT issued for the configured city by `user-service` and a merchant
 whose user ID matches the store owner. Create requests contain `name` (1–150 characters), optional
@@ -163,6 +188,7 @@ A token is refused with `401` if it is missing, expired, modified, or issued for
 | Route | Access |
 |---|---|
 | `GET /api/products/**`, `GET /api/stores/{id}`, `GET /api/stores/{id}/opening-hours`, `/actuator/health` | Public |
+| `POST /api/stores` | `ROLE_MERCHANT` |
 | Other routes under `/api/stores/**` | `ROLE_MERCHANT`, and the store must belong to the caller (`403` otherwise, `404` if it does not exist) |
 | Any other route | Valid token |
 

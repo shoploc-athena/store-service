@@ -63,6 +63,15 @@ class StoreConstraintTest {
     }
 
     @Test
+    void secondStoreOfTheSameOwnerIsRejected() {
+        UUID owner = UUID.randomUUID();
+        storeRepository.saveAndFlush(new Store(owner, "First", "1 rue de Lille", StoreStatus.ACTIVE, 30));
+        Store second = new Store(owner, "Second", "2 rue de Lille", StoreStatus.ACTIVE, 30);
+
+        assertThrows(DataIntegrityViolationException.class, () -> storeRepository.saveAndFlush(second));
+    }
+
+    @Test
     void storeNullCoordinatesAreSaved() {
         Store store = new Store(UUID.randomUUID(), "Test Store", "123 Main St", StoreStatus.ACTIVE, 30);
         // Both latitude and longitude remain null

@@ -81,6 +81,15 @@ public class ApiExceptionHandler {
             return problem;
         }
 
+        /** Stale version sent by the client, or a change saved by someone else at the same time. */
+        @ExceptionHandler(OptimisticLockingFailureException.class)
+        public ProblemDetail handleStaleStoreVersion(OptimisticLockingFailureException e) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                    "The store was changed in the meantime: read it again before saving");
+            problem.setProperty(CODE, "STALE_STORE_VERSION");
+            return problem;
+        }
+
         /** Bean Validation errors, one entry per invalid field. */
         @ExceptionHandler(MethodArgumentNotValidException.class)
         public ProblemDetail handleInvalidStore(MethodArgumentNotValidException e) {

@@ -135,6 +135,9 @@ Never commit real secrets. Use environment variables or a local `.env` file (ign
 | PUT | `/api/stores/{storeId}/articles/{id}` | Update an article, including publication status |
 | GET | `/api/stores/{storeId}/articles?page=0&size=20` | List the owner's published and unpublished articles |
 | POST | `/api/stores` | Create the store of the authenticated merchant |
+| GET | `/api/stores/mine` | Read the store of the authenticated merchant |
+| GET | `/api/stores/{id}` | Public page of a store |
+| PUT | `/api/stores/{id}` | Replace the profile of the merchant's store (owner only) |
 
 ### Create a store
 
@@ -159,6 +162,31 @@ never read from the body. The response contains the store with its `id` and `ver
 | `400` | Invalid field (`VALIDATION_ERROR`, with the list of `errors`) or malformed JSON / wrong type (`INVALID_BODY`) |
 | `401` / `403` | No valid token / the caller is not a merchant |
 | `409` | The merchant already has a store (`STORE_ALREADY_EXISTS`); also guaranteed by a unique constraint on `owner_id` |
+
+### Read and update a store
+
+- `GET /api/stores/mine` (role `MERCHANT`): the merchant's store, with `ownerId`, `status` and `version`;
+  `404` (`STORE_NOT_FOUND`) if the merchant has no store yet.
+- `GET /api/stores/{id}` (public, no token needed): `id`, `name`, `description`, `address`, `latitude`,
+  `longitude` and `pickupExpiryDelayMin`. The owner, the status and the version are never shown.
+  A `DISABLED` store returns `404` to everyone except its owner.
+- `PUT /api/stores/{id}` (owner only): replaces the whole profile. The body has the same fields and rules
+  as the creation, except that `pickupExpiryDelayMin` is required, plus the `version` read before the
+  change. A missing optional field is erased: `latitude` and `longitude` set to `null` remove the
+  position, a `null` `description` removes it. `ownerId` and `status` cannot be changed by this route
+  (they are ignored if sent).
+
+The `version` is an optimistic lock: it increases on each change. If it is not the current version
+(the store was changed in the meantime, for example by two simultaneous requests), the answer is `409`
+with code `STALE_STORE_VERSION` and nothing is changed: read the store again before saving.
+
+| Status (`PUT`) | Meaning |
+|---|---|
+| `200` | Store updated, with its new `version` |
+| `400` | Invalid field (`VALIDATION_ERROR`) or malformed JSON / wrong type (`INVALID_BODY`) |
+| `401` / `403` | No valid token / not a merchant, or not the owner of this store |
+| `404` | Unknown store (`STORE_NOT_FOUND`) |
+| `409` | Stale version (`STALE_STORE_VERSION`) |
 
 ### Public catalogue
 
@@ -239,7 +267,7 @@ A token is refused with `401` if it is missing, expired, modified, or issued for
 | Route | Access |
 |---|---|
 | `GET /api/products/**`, `GET /api/stores/{id}`, `GET /api/stores/{id}/opening-hours`, `/actuator/health` | Public |
-| `POST /api/stores` | `ROLE_MERCHANT` |
+| `POST /api/stores`, `GET /api/stores/mine` | `ROLE_MERCHANT` |
 | Other routes under `/api/stores/**` | `ROLE_MERCHANT`, and the store must belong to the caller (`403` otherwise, `404` if it does not exist) |
 | Any other route | Valid token |
 

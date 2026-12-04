@@ -107,7 +107,7 @@ public class ArticleImageService {
         }
     }
 
-    private static String publicUrl(UUID articleId, UUID imageId) {
+    public static String publicUrl(UUID articleId, UUID imageId) {
         return "/api/articles/" + articleId + "/images/" + imageId;
     }
 }

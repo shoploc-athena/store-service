@@ -79,6 +79,8 @@ public class Store {
     public OffsetDateTime getUpdatedAt() { return updatedAt; }
     public Integer getVersion() { return version; }
 
+    public void setName(String name) { this.name = name; }
+    public void setAddress(String address) { this.address = address; }
     public void setDescription(String description) { this.description = description; }
     public void setLatitude(BigDecimal latitude) { this.latitude = latitude; }
     public void setLongitude(BigDecimal longitude) { this.longitude = longitude; }

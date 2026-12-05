@@ -23,7 +23,7 @@ class DataInitializerTest {
     private final DataInitializer initializer = new DataInitializer(articleRepository, storeRepository);
 
     @Test
-    void skipsInitializationWhenArticlesAlreadyExist() throws Exception {
+    void skipsInitializationWhenArticlesAlreadyExist() {
         when(articleRepository.count()).thenReturn(1L);
 
         initializer.run();
@@ -34,7 +34,7 @@ class DataInitializerTest {
     }
 
     @Test
-    void createsStoreWhenEmpty() throws Exception {
+    void createsStoreWhenEmpty() {
         UUID demoStoreId = UUID.fromString("00000000-0000-0000-0000-000000000011");
 
         when(articleRepository.count()).thenReturn(0L);
@@ -46,7 +46,7 @@ class DataInitializerTest {
     }
 
     @Test
-    void createsTwoArticlesWhenEmpty() throws Exception {
+    void createsTwoArticlesWhenEmpty() {
         UUID demoStoreId = UUID.fromString("00000000-0000-0000-0000-000000000011");
 
         when(articleRepository.count()).thenReturn(0L);
@@ -58,7 +58,7 @@ class DataInitializerTest {
     }
 
     @Test
-    void skipsStoreCreationIfStoreExists() throws Exception {
+    void skipsStoreCreationIfStoreExists() {
         UUID demoStoreId = UUID.fromString("00000000-0000-0000-0000-000000000011");
         UUID demoOwnerId = UUID.fromString("00000000-0000-0000-0000-000000000001");
 

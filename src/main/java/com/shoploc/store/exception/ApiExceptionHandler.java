@@ -2,6 +2,7 @@ package com.shoploc.store.exception;
 
 import java.sql.SQLException;
 import com.shoploc.store.store.ArticleController;
+import com.shoploc.store.store.StockController;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -35,10 +36,29 @@ public class ApiExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(StockException.class)
+    public ProblemDetail handleStock(StockException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(e.getStatus(), e.getMessage());
+        problem.setProperty("code", e.getCode());
+        return problem;
+    }
+
     /** Thrown by Spring before our code runs, when the file is bigger than spring.servlet.multipart.max-file-size. */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ProblemDetail handleUploadTooLarge(MaxUploadSizeExceededException e) {
         return handleImage(ImageException.tooLarge("The uploaded file is too large"));
+    }
+
+    /** Two writers changed the same stock at the same time: the second one gets 409 and must re-read. */
+    @RestControllerAdvice(assignableTypes = StockController.class)
+    public static class StockConflicts {
+        @ExceptionHandler(OptimisticLockingFailureException.class)
+        public ProblemDetail handleStaleStock(OptimisticLockingFailureException e) {
+            StockException stale = StockException.staleVersion();
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(stale.getStatus(), stale.getMessage());
+            problem.setProperty("code", stale.getCode());
+            return problem;
+        }
     }
 
     @RestControllerAdvice(assignableTypes = ArticleController.class)

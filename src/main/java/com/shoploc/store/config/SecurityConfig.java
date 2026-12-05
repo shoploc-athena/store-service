@@ -58,7 +58,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/articles/*/images/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/stores/{id}", "/api/stores/{id}/opening-hours").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/stores/*/articles/*/stock").permitAll()
                         .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        // Reservations are called on behalf of an order (order-service): a valid token is enough
+                        .requestMatchers(HttpMethod.POST, "/api/stores/*/articles/*/stock/reservations",
+                                "/api/stores/*/articles/*/stock/reservations/*/*").authenticated()
                         // Merchant routes
                         .requestMatchers("/api/stores/**").hasRole("MERCHANT")
                         // Everything else needs a valid token

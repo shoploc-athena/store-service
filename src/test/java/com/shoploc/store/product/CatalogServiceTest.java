@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -107,7 +106,6 @@ class CatalogServiceTest {
     void paginationPreservesTotalCount() {
         UUID storeId = UUID.randomUUID();
         UUID articleId1 = UUID.randomUUID();
-        UUID articleId2 = UUID.randomUUID();
         var pageable = PageRequest.of(0, 1);
 
         when(repository.findPublishedIds(storeId, pageable))

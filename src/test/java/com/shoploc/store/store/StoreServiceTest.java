@@ -46,8 +46,8 @@ class StoreServiceTest {
         UUID ownerId = UUID.randomUUID();
         when(repository.existsByOwnerId(ownerId)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.create(ownerId,
-                new CreateStoreRequest("Shop", "Desc", "Addr", null, null, null)))
+        var request = new CreateStoreRequest("Shop", "Desc", "Addr", null, null, null);
+        assertThatThrownBy(() -> service.create(ownerId, request))
                 .isInstanceOf(StoreAlreadyExistsException.class);
     }
 
@@ -62,8 +62,8 @@ class StoreServiceTest {
         DataIntegrityViolationException dataException = new DataIntegrityViolationException("Duplicate", constraintViolation);
         when(repository.saveAndFlush(any(Store.class))).thenThrow(dataException);
 
-        assertThatThrownBy(() -> service.create(ownerId,
-                new CreateStoreRequest("Shop", "Desc", "Addr", null, null, null)))
+        var request = new CreateStoreRequest("Shop", "Desc", "Addr", null, null, null);
+        assertThatThrownBy(() -> service.create(ownerId, request))
                 .isInstanceOf(StoreAlreadyExistsException.class);
     }
 

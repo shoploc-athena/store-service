@@ -108,8 +108,8 @@ class ArticleServiceTest {
 
         when(ownership.requireOwnedStore(storeId, token)).thenThrow(new AccessDeniedException("Not owner"));
 
-        assertThatThrownBy(() -> service.create(storeId, token,
-                new ArticleService.CreateDetails("Bread", "Desc", 125L, ArticleType.PRODUCT, true, 50)))
+        var details = new ArticleService.CreateDetails("Bread", "Desc", 125L, ArticleType.PRODUCT, true, 50);
+        assertThatThrownBy(() -> service.create(storeId, token, details))
                 .isInstanceOf(AccessDeniedException.class);
         verify(articles, never()).saveAndFlush(any());
     }
@@ -162,8 +162,8 @@ class ArticleServiceTest {
         when(ownership.requireOwnedStore(storeId, token)).thenReturn(store);
         when(articles.findByIdAndStoreId(articleId, storeId)).thenReturn(Optional.of(article));
 
-        assertThatThrownBy(() -> service.update(storeId, articleId, token,
-                new ArticleService.UpdateDetails("Bread", "Desc", 125L, true, 1)))
+        var details = new ArticleService.UpdateDetails("Bread", "Desc", 125L, true, 1);
+        assertThatThrownBy(() -> service.update(storeId, articleId, token, details))
                 .isInstanceOf(OptimisticLockingFailureException.class)
                 .hasMessage("Stale article version");
         verify(articles, never()).saveAndFlush(any());
@@ -180,8 +180,8 @@ class ArticleServiceTest {
         when(ownership.requireOwnedStore(storeId, token)).thenReturn(store);
         when(articles.findByIdAndStoreId(articleId, storeId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.update(storeId, articleId, token,
-                new ArticleService.UpdateDetails("Bread", "Desc", 125L, true, 1)))
+        var details = new ArticleService.UpdateDetails("Bread", "Desc", 125L, true, 1);
+        assertThatThrownBy(() -> service.update(storeId, articleId, token, details))
                 .isInstanceOf(ArticleNotFoundException.class);
     }
 
@@ -202,13 +202,13 @@ class ArticleServiceTest {
         when(product.getPublished()).thenReturn(true);
         when(product.getVersion()).thenReturn(0);
 
-        Article service = mock(Article.class);
-        when(service.getId()).thenReturn(serviceId);
-        when(service.getStoreId()).thenReturn(storeId);
-        when(service.getName()).thenReturn("Delivery");
-        when(service.getType()).thenReturn(ArticleType.SERVICE);
-        when(service.getPublished()).thenReturn(true);
-        when(service.getVersion()).thenReturn(0);
+        Article deliveryService = mock(Article.class);
+        when(deliveryService.getId()).thenReturn(serviceId);
+        when(deliveryService.getStoreId()).thenReturn(storeId);
+        when(deliveryService.getName()).thenReturn("Delivery");
+        when(deliveryService.getType()).thenReturn(ArticleType.SERVICE);
+        when(deliveryService.getPublished()).thenReturn(true);
+        when(deliveryService.getVersion()).thenReturn(0);
 
         Stock stock = mock(Stock.class);
         when(stock.getArticleId()).thenReturn(productId);
@@ -216,7 +216,7 @@ class ArticleServiceTest {
         when(stock.getReservedQuantity()).thenReturn(0);
 
         var pageable = PageRequest.of(0, 20);
-        var page = new PageImpl<>(List.of(product, service), pageable, 2);
+        var page = new PageImpl<>(List.of(product, deliveryService), pageable, 2);
 
         Store store = new Store(userId, "Shop", "Addr", StoreStatus.ACTIVE, 30);
         when(ownership.requireOwnedStore(storeId, token)).thenReturn(store);

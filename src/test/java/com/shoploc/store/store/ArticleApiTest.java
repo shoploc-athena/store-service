@@ -115,8 +115,11 @@ class ArticleApiTest {
                 .content(SERVICE.replace("Delivery", "Bread"))).andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("ARTICLE_NAME_ALREADY_USED"));
-        UUID other = createStore("Other");
-        mvc.perform(post("/api/stores/" + other + "/articles").header("Authorization", bearer(ownerToken))
+        // A merchant has a single store: the other store belongs to another merchant
+        UUID otherOwner = UUID.randomUUID();
+        UUID other = createStore(otherOwner, "Other");
+        String otherToken = token(otherOwner, "MERCHANT", "lille", Instant.now().plusSeconds(600), SECRET);
+        mvc.perform(post("/api/stores/" + other + "/articles").header("Authorization", bearer(otherToken))
                 .contentType(MediaType.APPLICATION_JSON).content(PRODUCT)).andExpect(status().isCreated());
     }
 
@@ -270,7 +273,11 @@ class ArticleApiTest {
     }
 
     private UUID createStore(String name) {
-        UUID id = stores.saveAndFlush(new Store(owner, name, "Address", StoreStatus.ACTIVE, 30)).getId();
+        return createStore(owner, name);
+    }
+
+    private UUID createStore(UUID storeOwner, String name) {
+        UUID id = stores.saveAndFlush(new Store(storeOwner, name, "Address", StoreStatus.ACTIVE, 30)).getId();
         createdStores.add(id);
         return id;
     }

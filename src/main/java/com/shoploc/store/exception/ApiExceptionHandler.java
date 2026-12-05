@@ -1,12 +1,17 @@
 package com.shoploc.store.exception;
 
 import java.sql.SQLException;
+import java.util.Comparator;
+import java.util.Map;
 import com.shoploc.store.store.ArticleController;
-import com.shoploc.store.store.StockController;
+import com.shoploc.store.store.StoreController;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -81,6 +86,40 @@ public class ApiExceptionHandler {
                 }
             }
             throw e;
+        }
+    }
+
+    @RestControllerAdvice(assignableTypes = StoreController.class)
+    public static class StoreErrors {
+        private static final String CODE = "code";
+
+        @ExceptionHandler(StoreAlreadyExistsException.class)
+        public ProblemDetail handleStoreAlreadyExists(StoreAlreadyExistsException e) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+            problem.setProperty(CODE, "STORE_ALREADY_EXISTS");
+            return problem;
+        }
+
+        /** Bean Validation errors, one entry per invalid field. */
+        @ExceptionHandler(MethodArgumentNotValidException.class)
+        public ProblemDetail handleInvalidStore(MethodArgumentNotValidException e) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid store");
+            problem.setProperty(CODE, "VALIDATION_ERROR");
+            problem.setProperty("errors", e.getBindingResult().getFieldErrors().stream()
+                    .sorted(Comparator.comparing(FieldError::getField))
+                    .map(error -> Map.of("field", error.getField(),
+                            "message", String.valueOf(error.getDefaultMessage())))
+                    .toList());
+            return problem;
+        }
+
+        /** Malformed JSON or a value of the wrong type (for example a text instead of a number). */
+        @ExceptionHandler(HttpMessageNotReadableException.class)
+        public ProblemDetail handleUnreadableBody(HttpMessageNotReadableException e) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                    "Malformed JSON or value of the wrong type");
+            problem.setProperty(CODE, "INVALID_BODY");
+            return problem;
         }
     }
 }

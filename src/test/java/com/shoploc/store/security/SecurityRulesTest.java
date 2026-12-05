@@ -14,12 +14,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import com.shoploc.store.config.SecurityConfig;
 import com.shoploc.store.product.ProductController;
-import com.shoploc.store.product.ProductRepository;
+import com.shoploc.store.product.CatalogService;
 import com.shoploc.store.store.Store;
 import com.shoploc.store.store.StoreRepository;
 import com.shoploc.store.store.StoreStatus;
@@ -36,7 +37,7 @@ class SecurityRulesTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private ProductRepository productRepository;
+    private CatalogService catalogService;
 
     @MockitoBean
     private StoreRepository storeRepository;
@@ -51,7 +52,10 @@ class SecurityRulesTest {
 
     @Test
     void productsArePublic() throws Exception {
-        mockMvc.perform(get("/api/products")).andExpect(status().isOk());
+        when(catalogService.list(null, 0, 20)).thenReturn(Page.empty());
+        mockMvc.perform(get("/api/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
     }
 
     @Test

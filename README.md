@@ -146,10 +146,86 @@ Never commit real secrets. Use environment variables or a local `.env` file (ign
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/products` | List products |
+| GET | `/api/products?storeId=&page=0&size=20` | Public, paginated catalogue of published articles from active stores |
 | POST | `/api/stores/{storeId}/articles` | Create an article and, for products, its initial stock |
 | PUT | `/api/stores/{storeId}/articles/{id}` | Update an article, including publication status |
 | GET | `/api/stores/{storeId}/articles?page=0&size=20` | List the owner's published and unpublished articles |
+| POST | `/api/stores` | Create the store of the authenticated merchant |
+
+### Create a store
+
+`POST /api/stores` (role `MERCHANT`). The store is `ACTIVE` at once, since the merchant account was
+already validated by the association. A merchant account has a single store.
+
+| Field | Rule |
+|---|---|
+| `name` | Required, 1 to 150 characters |
+| `description` | Optional, up to 2000 characters |
+| `address` | Required, 1 to 255 characters |
+| `latitude`, `longitude` | Optional, both or none; latitude from -90 to 90, longitude from -180 to 180; rounded to 6 decimals. A store without coordinates is visible but left out of itineraries. |
+| `pickupExpiryDelayMin` | Optional integer greater than 0, default `60` (minutes a ready order stays available) |
+
+The owner is always the user of the token (`sub`) and the status is always `ACTIVE`: these values are
+never read from the body. The response contains the store with its `id` and `version`, and the
+`Location` header gives its URL.
+
+| Status | Meaning |
+|---|---|
+| `201` | Store created |
+| `400` | Invalid field (`VALIDATION_ERROR`, with the list of `errors`) or malformed JSON / wrong type (`INVALID_BODY`) |
+| `401` / `403` | No valid token / the caller is not a merchant |
+| `409` | The merchant already has a store (`STORE_ALREADY_EXISTS`); also guaranteed by a unique constraint on `owner_id` |
+
+### Public catalogue
+
+`GET /api/products` requires no authentication. It includes only published
+articles from stores whose status is `ACTIVE`. The optional `storeId` is a UUID;
+an unknown store returns an empty page. Omit the parameter to browse all stores.
+
+Pages are zero-based (`page=0` by default), with `size=20` by default and a maximum
+of 100. Invalid integers, negative pages, sizes outside 1–100, invalid store IDs,
+and offsets exceeding the database pagination range return `400 Bad Request`.
+An otherwise valid page beyond the last result returns `200 OK` with empty
+`content` and the total matching article count. Ordering is always by article
+name, then ID for stable pagination; clients cannot override it with `sort`.
+
+The response contains `content` and pagination metadata (`number`, `size`,
+`totalElements`, `totalPages`). Each article contains exactly:
+
+```json
+{
+  "id": "article-uuid",
+  "storeId": "store-uuid",
+  "storeName": "Maison Levain",
+  "name": "Bread",
+  "description": "Fresh bread",
+  "priceCents": 125,
+  "type": "PRODUCT",
+  "inStock": true,
+  "images": [
+    { "id": "image-uuid", "url": "/api/articles/article-uuid/images/image-uuid" }
+  ]
+}
+```
+
+`type` is `PRODUCT` or `SERVICE`. Products are in stock only when their available
+quantity is positive; services are always in stock. Images are ordered by
+creation time, then ID; articles without images return `images: []`.
+Exact stock quantities, reservation counts, file names and other internal image
+metadata are never exposed.
+
+Pagination selects article IDs in the database before fetching article details,
+stores, stocks and images in one joined query. This avoids collection-fetch
+pagination in memory and incomplete image lists. A non-empty page needs at most
+three SQL queries (IDs, optional count, joined details), independent of the number
+of articles and images. HTTP integration tests check this through JSON
+serialization; test fixtures are rolled back after every test.
+
+This replaces the walking-skeleton response (a bare array from the legacy
+`product` table). Clients must now read `content`, use UUID article IDs, and
+display integer `priceCents` rather than the old decimal `price`.
+
+### Store owner articles
 
 Article endpoints require a bearer JWT issued for the configured city by `user-service` and a merchant
 whose user ID matches the store owner. Create requests contain `name` (1–150 characters), optional
@@ -179,6 +255,7 @@ A token is refused with `401` if it is missing, expired, modified, or issued for
 | Route | Access |
 |---|---|
 | `GET /api/products/**`, `GET /api/stores/{id}`, `GET /api/stores/{id}/opening-hours`, `/actuator/health` | Public |
+| `POST /api/stores` | `ROLE_MERCHANT` |
 | Other routes under `/api/stores/**` | `ROLE_MERCHANT`, and the store must belong to the caller (`403` otherwise, `404` if it does not exist) |
 | Any other route | Valid token |
 

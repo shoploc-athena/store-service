@@ -54,19 +54,22 @@ class StockServiceTest {
 
     @Test
     void updateRejectsNegativeQuantity() {
-        assertThatThrownBy(() -> service.update(storeId, articleId, jwt(owner), -1, 0))
+        Jwt ownerJwt = jwt(owner);
+        assertThatThrownBy(() -> service.update(storeId, articleId, ownerJwt, -1, 0))
                 .isInstanceOfSatisfying(StockException.class, e -> assertThat(e.getCode()).isEqualTo("INVALID_QUANTITY"));
     }
 
     @Test
     void updateRejectsStaleVersion() {
-        assertThatThrownBy(() -> service.update(storeId, articleId, jwt(owner), 5, 7))
+        Jwt ownerJwt = jwt(owner);
+        assertThatThrownBy(() -> service.update(storeId, articleId, ownerJwt, 5, 7))
                 .isInstanceOfSatisfying(StockException.class, e -> assertThat(e.getCode()).isEqualTo("STALE_STOCK_VERSION"));
     }
 
     @Test
     void updateRejectsAnotherMerchant() {
-        assertThatThrownBy(() -> service.update(storeId, articleId, jwt(UUID.randomUUID()), 5, 0))
+        Jwt otherMerchant = jwt(UUID.randomUUID());
+        assertThatThrownBy(() -> service.update(storeId, articleId, otherMerchant, 5, 0))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
@@ -74,7 +77,8 @@ class StockServiceTest {
     void articleOfAnotherStoreIsNotFound() {
         UUID otherStore = stores.saveAndFlush(new Store(UUID.randomUUID(), "Other", "Address", StoreStatus.ACTIVE, 30)).getId();
         UUID otherArticle = product(otherStore, 3);
-        assertThatThrownBy(() -> service.update(storeId, otherArticle, jwt(owner), 99, 0))
+        Jwt ownerJwt = jwt(owner);
+        assertThatThrownBy(() -> service.update(storeId, otherArticle, ownerJwt, 99, 0))
                 .isInstanceOf(ArticleNotFoundException.class);
     }
 
@@ -117,14 +121,16 @@ class StockServiceTest {
 
     @Test
     void reserveMoreThanAvailableIsRejected() {
-        assertThatThrownBy(() -> service.reserve(storeId, articleId, UUID.randomUUID(), 11))
+        UUID order = UUID.randomUUID();
+        assertThatThrownBy(() -> service.reserve(storeId, articleId, order, 11))
                 .isInstanceOfSatisfying(StockException.class, e -> assertThat(e.getCode()).isEqualTo("INSUFFICIENT_STOCK"));
         assertQuantities(10, 0);
     }
 
     @Test
     void reserveZeroIsRejected() {
-        assertThatThrownBy(() -> service.reserve(storeId, articleId, UUID.randomUUID(), 0))
+        UUID order = UUID.randomUUID();
+        assertThatThrownBy(() -> service.reserve(storeId, articleId, order, 0))
                 .isInstanceOfSatisfying(StockException.class, e -> assertThat(e.getCode()).isEqualTo("INVALID_QUANTITY"));
     }
 
@@ -150,7 +156,8 @@ class StockServiceTest {
     void releasedReservationCannotBeConsumed() {
         var reservation = service.reserve(storeId, articleId, UUID.randomUUID(), 4);
         service.release(storeId, articleId, reservation.id());
-        assertThatThrownBy(() -> service.consume(storeId, articleId, reservation.id()))
+        UUID reservationId = reservation.id();
+        assertThatThrownBy(() -> service.consume(storeId, articleId, reservationId))
                 .isInstanceOfSatisfying(StockException.class,
                         e -> assertThat(e.getCode()).isEqualTo("INVALID_RESERVATION_STATE"));
     }
@@ -167,7 +174,8 @@ class StockServiceTest {
     void reservationOfAnotherArticleIsNotFound() {
         UUID otherArticle = product(storeId, 5);
         var reservation = service.reserve(storeId, otherArticle, UUID.randomUUID(), 1);
-        assertThatThrownBy(() -> service.consume(storeId, articleId, reservation.id()))
+        UUID reservationId = reservation.id();
+        assertThatThrownBy(() -> service.consume(storeId, articleId, reservationId))
                 .isInstanceOf(StockException.class);
     }
 

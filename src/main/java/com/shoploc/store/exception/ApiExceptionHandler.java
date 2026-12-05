@@ -4,6 +4,7 @@ import java.sql.SQLException;
 import java.util.Comparator;
 import java.util.Map;
 import com.shoploc.store.store.ArticleController;
+import com.shoploc.store.store.StockController;
 import com.shoploc.store.store.StoreController;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;

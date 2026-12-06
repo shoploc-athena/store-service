@@ -134,6 +134,7 @@ class ArticleApiTest {
                 PRODUCT.replace("Bread", ""), PRODUCT.replace("Bread", "x".repeat(151)),
                 PRODUCT.replace("\"Bread\"", "42"), PRODUCT.replace("\"Fresh\"", "7"),
                 PRODUCT.replace("\"PRODUCT\"", "0"), PRODUCT.replace("PRODUCT", "OTHER"),
+                PRODUCT.replace("\"name\":\"Bread\",", ""), PRODUCT.replace("\"type\":\"PRODUCT\",", ""),
                 PRODUCT.replace("\"type\":\"PRODUCT\"", "\"type\":\"PRODUCT\",\"published\":\"true\"") }) {
             mvc.perform(post(path).header("Authorization", bearer(ownerToken))
                     .contentType(MediaType.APPLICATION_JSON).content(invalid))

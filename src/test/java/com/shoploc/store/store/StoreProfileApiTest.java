@@ -1,8 +1,7 @@
 package com.shoploc.store.store;
 
+import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -16,6 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import javax.crypto.spec.SecretKeySpec;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.shoploc.store.TestcontainersConfiguration;
@@ -28,15 +31,17 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -54,10 +59,16 @@ class StoreProfileApiTest {
             {"name":"Le Fournil","description":"Organic bread","address":"3 place du Théâtre, Lille",
              "latitude":50.6372455,"longitude":3.0633328,"pickupExpiryDelayMin":90,"version":0}
             """;
+    /** Exactly the profile created in setUp: sending it back changes nothing in memory. */
+    private static final String CURRENT_PROFILE = """
+            {"name":"Boulangerie","description":"Sourdough bread","address":"12 rue de la Monnaie, Lille",
+             "latitude":50.640224,"longitude":3.062451,"pickupExpiryDelayMin":60,"version":0}
+            """;
 
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
-    @MockitoSpyBean StoreRepository stores;
+    @Autowired StoreRepository stores;
+    @Autowired PlatformTransactionManager transactions;
 
     private final List<UUID> owners = new ArrayList<>();
     private UUID owner;
@@ -162,14 +173,51 @@ class StoreProfileApiTest {
     }
 
     @Test
-    void changeSavedByAnotherRequestInTheMeantimeGives409() throws Exception {
-        // Both requests read version 0; the database refuses the second write
-        doThrow(new ObjectOptimisticLockingFailureException(Store.class, storeId))
-                .when(stores).saveAndFlush(any(Store.class));
+    void oldProfileSentBackAfterAConcurrentChangeGives409() {
+        // Two real transactions, in a fixed order: B reads, A writes and commits, then B writes
+        TransactionTemplate requestB = new TransactionTemplate(transactions);
+        TransactionTemplate requestA = new TransactionTemplate(transactions);
+        requestA.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 
-        update(owner, UPDATE).andExpect(status().isConflict())
-                .andExpect(jsonPath(CODE).value("STALE_STORE_VERSION"));
-        assertThat(column("name")).isEqualTo("Boulangerie");
+        requestB.executeWithoutResult(transaction -> {
+            stores.findById(storeId).orElseThrow(); // B reads version 0 and keeps it
+            requestA.executeWithoutResult(other ->
+                    perform(() -> update(owner, UPDATE).andExpect(status().isOk()))); // A commits version 1
+            // B sends back exactly the profile it read: nothing is dirty, the row must still be checked
+            perform(() -> update(owner, CURRENT_PROFILE).andExpect(status().isConflict())
+                    .andExpect(jsonPath(CODE).value("STALE_STORE_VERSION")));
+            transaction.setRollbackOnly();
+        });
+
+        assertThat(column("name")).isEqualTo("Le Fournil");
+        assertThat(column("version")).isEqualTo(1);
+    }
+
+    @Test
+    void simultaneousUpdatesOfTheSameVersionGiveOne200AndOne409() throws Exception {
+        CountDownLatch start = new CountDownLatch(1);
+        MvcResult changed;
+        MvcResult unchanged;
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            Future<MvcResult> a = pool.submit(() -> {
+                start.await();
+                return update(owner, UPDATE).andReturn();
+            });
+            Future<MvcResult> b = pool.submit(() -> {
+                start.await();
+                return update(owner, CURRENT_PROFILE).andReturn();
+            });
+            start.countDown();
+            changed = a.get(30, SECONDS);
+            unchanged = b.get(30, SECONDS);
+        }
+
+        // Whatever the order, exactly one write wins and the store holds its profile
+        assertThat(List.of(changed.getResponse().getStatus(), unchanged.getResponse().getStatus()))
+                .containsExactlyInAnyOrder(200, 409);
+        String winner = changed.getResponse().getStatus() == 200 ? "Le Fournil" : "Boulangerie";
+        assertThat(column("name")).isEqualTo(winner);
+        assertThat(column("version")).isEqualTo(1);
     }
 
     @Test
@@ -265,6 +313,19 @@ class StoreProfileApiTest {
     private ResultActions update(UUID user, String body) throws Exception {
         return mvc.perform(put(path).header("Authorization", bearer(user, MERCHANT))
                 .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    /** MockMvc throws checked exceptions, which a transaction callback cannot. */
+    private static void perform(MockMvcCall call) {
+        try {
+            call.run();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private interface MockMvcCall {
+        void run() throws Exception;
     }
 
     private Object column(String name) {

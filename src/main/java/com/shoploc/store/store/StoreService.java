@@ -72,6 +72,7 @@ public class StoreService {
     /**
      * Replaces the profile of a store owned by the caller. A stale version, or a change saved by
      * someone else in the meantime, throws OptimisticLockingFailureException and nothing is changed.
+     * Every accepted update writes the row and increases the version, even if the profile is the same.
      */
     @Transactional
     public StoreResponse update(UUID storeId, Jwt jwt, UpdateStoreRequest request) {
@@ -81,6 +82,9 @@ public class StoreService {
         }
         applyProfile(store, request);
         store.setPickupExpiryDelayMin(request.pickupExpiryDelayMin());
+        // Without this, an unchanged profile sends no UPDATE: a change committed by another request
+        // after our read would go unnoticed, and we would answer 200 without applying this profile.
+        store.markUpdated();
         return StoreResponse.from(stores.saveAndFlush(store));
     }
 

@@ -176,7 +176,8 @@ never read from the body. The response contains the store with its `id` and `ver
   position, a `null` `description` removes it. `ownerId` and `status` cannot be changed by this route
   (they are ignored if sent).
 
-The `version` is an optimistic lock: it increases on each change. If it is not the current version
+The `version` is an optimistic lock: it increases on each accepted `PUT`, even when the profile sent is
+the same as the stored one. If it is not the current version
 (the store was changed in the meantime, for example by two simultaneous requests), the answer is `409`
 with code `STALE_STORE_VERSION` and nothing is changed: read the store again before saving.
 

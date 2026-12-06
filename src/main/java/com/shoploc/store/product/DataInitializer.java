@@ -1,54 +1,54 @@
 package com.shoploc.store.product;
 
+import java.util.UUID;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import com.shoploc.store.store.Article;
 import com.shoploc.store.store.ArticleRepository;
 import com.shoploc.store.store.ArticleType;
+import com.shoploc.store.store.Stock;
+import com.shoploc.store.store.StockRepository;
 import com.shoploc.store.store.Store;
 import com.shoploc.store.store.StoreRepository;
 import com.shoploc.store.store.StoreStatus;
-import java.util.UUID;
 
 @Component
 @Profile("dev")
 public class DataInitializer implements CommandLineRunner {
 
-    private final ArticleRepository articleRepository;
-    private final StoreRepository storeRepository;
+    private static final UUID DEMO_OWNER_ID = UUID.fromString("00000000-0000-0000-0000-000000000099");
 
-    public DataInitializer(ArticleRepository articleRepository, StoreRepository storeRepository) {
-        this.articleRepository = articleRepository;
+    private final StoreRepository storeRepository;
+    private final ArticleRepository articleRepository;
+    private final StockRepository stockRepository;
+
+    public DataInitializer(StoreRepository storeRepository, ArticleRepository articleRepository,
+            StockRepository stockRepository) {
         this.storeRepository = storeRepository;
+        this.articleRepository = articleRepository;
+        this.stockRepository = stockRepository;
     }
 
     @Override
+    @Transactional
     public void run(String... args) {
-        if (articleRepository.count() == 0) {
-            UUID demoOwnerId = UUID.fromString("00000000-0000-0000-0000-000000000001");
-            UUID demoStoreId = UUID.fromString("00000000-0000-0000-0000-000000000011");
-
-            if (storeRepository.findById(demoStoreId).isEmpty()) {
-                Store demoStore = new Store(
-                        demoOwnerId,
-                        "Boulangerie du Coin",
-                        "123 Main Street",
-                        StoreStatus.ACTIVE,
-                        30
-                );
-                storeRepository.save(demoStore);
-            }
-
-            Article baguette = new Article(demoStoreId, "Baguette", 110L, ArticleType.PRODUCT);
-            baguette.setDescription("Traditional French baguette, baked every morning");
-            baguette.setPublished(true);
-            articleRepository.save(baguette);
-
-            Article fromage = new Article(demoStoreId, "Fromage de chèvre", 650L, ArticleType.PRODUCT);
-            fromage.setDescription("Fresh local goat cheese");
-            fromage.setPublished(true);
-            articleRepository.save(fromage);
+        if (storeRepository.existsByOwnerId(DEMO_OWNER_ID)) {
+            return;
         }
+        Store demoStore = storeRepository.save(
+                new Store(DEMO_OWNER_ID, "Boulangerie du Coin", "123 Main Street", StoreStatus.ACTIVE, 30));
+        addProduct(demoStore.getId(), "Baguette", "Traditional French baguette, baked every morning", 110L, 50);
+        addProduct(demoStore.getId(), "Fromage de chèvre", "Fresh local goat cheese", 650L, 30);
+    }
+
+    private void addProduct(UUID storeId, String name, String description, long priceCents, int quantity) {
+        Article article = new Article(storeId, name, priceCents, ArticleType.PRODUCT);
+        article.setDescription(description);
+        article.setPublished(true);
+        Stock stock = new Stock(articleRepository.save(article).getId());
+        stock.setAvailableQuantity(quantity);
+        stockRepository.save(stock);
     }
 }

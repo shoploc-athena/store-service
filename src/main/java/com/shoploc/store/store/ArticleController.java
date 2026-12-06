@@ -93,10 +93,10 @@ public class ArticleController {
     }
 
     private static String validName(JsonNode value) {
-        if (value == null || !value.isTextual()) {
+        if (value == null || !value.isString()) {
             throw badRequest("name must be a string");
         }
-        String name = value.textValue();
+        String name = value.stringValue();
         if (name.isBlank() || name.codePointCount(0, name.length()) > 150) {
             throw badRequest("name must contain 1 to 150 characters");
         }
@@ -107,10 +107,10 @@ public class ArticleController {
         if (value == null || value.isNull()) {
             return null;
         }
-        if (!value.isTextual()) {
+        if (!value.isString()) {
             throw badRequest("description must be a string");
         }
-        return value.textValue();
+        return value.stringValue();
     }
 
     private static boolean requiredBoolean(JsonNode value, String field) {
@@ -121,11 +121,11 @@ public class ArticleController {
     }
 
     private static ArticleType articleType(JsonNode value) {
-        if (value != null && value.isTextual()) {
-            if ("PRODUCT".equals(value.textValue())) {
+        if (value != null && value.isString()) {
+            if ("PRODUCT".equals(value.stringValue())) {
                 return ArticleType.PRODUCT;
             }
-            if ("SERVICE".equals(value.textValue())) {
+            if ("SERVICE".equals(value.stringValue())) {
                 return ArticleType.SERVICE;
             }
         }

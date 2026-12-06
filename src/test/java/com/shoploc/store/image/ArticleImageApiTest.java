@@ -144,7 +144,7 @@ class ArticleImageApiTest {
         MockMultipartFile big = new MockMultipartFile("file", "big.png", "image/png", new byte[2 * 1024 * 1024 + 1]);
 
         upload(articleId, ownerToken, big)
-                .andExpect(status().isPayloadTooLarge())
+                .andExpect(status().isContentTooLarge())
                 .andExpect(jsonPath(CODE).value("IMAGE_TOO_LARGE"));
     }
 

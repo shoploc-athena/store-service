@@ -111,6 +111,24 @@ Images are resized to 1200 px maximum and rewritten without metadata (EXIF and G
 Errors: `415 UNSUPPORTED_IMAGE_TYPE`, `413 IMAGE_TOO_LARGE`, `409 IMAGE_LIMIT_REACHED`, `404 IMAGE_NOT_FOUND`.
 In Docker, mount a volume on `/data/images` (see `shoploc-infra`) or the images are lost when the container is recreated.
 
+## Stock
+
+| Method | Route | Access | Description |
+|---|---|---|---|
+| GET | `/api/stores/{storeId}/articles/{articleId}/stock` | Public | Available and reserved quantities, `outOfStock` flag, `version` |
+| PUT | `/api/stores/{storeId}/articles/{articleId}/stock` | Owner | Set `availableQuantity` (≥ 0) with the current `version` |
+| POST | `/api/stores/{storeId}/articles/{articleId}/stock/reservations` | `ORDER_SERVICE` role | Reserve `quantity` (> 0) for `orderId` |
+| POST | `.../stock/reservations/{reservationId}/consume` | `ORDER_SERVICE` role | Pick-up: removes the reserved quantity |
+| POST | `.../stock/reservations/{reservationId}/release` | `ORDER_SERVICE` role | Cancellation: gives the quantity back to available |
+
+Rules: stock is never negative and `0` means out of stock. Reserving moves a quantity from available to reserved,
+so it cannot be sold twice. Reserve, consume and release are idempotent: replaying the same call returns the same
+reservation and changes nothing. Concurrent writes (order, merchant, ERP) are detected with the stock `version`.
+Errors: `409 INSUFFICIENT_STOCK`, `409 STALE_STOCK_VERSION`, `409 INVALID_RESERVATION_STATE`,
+`409 RESERVATION_MISMATCH`, `409 NOT_A_PRODUCT` (the article is a service), `404 RESERVATION_NOT_FOUND`,
+`400 INVALID_QUANTITY`. Reservations are reserved to order-service: customers and merchants receive `403`.
+Until order-service authentication is defined (separate ticket), no user token can call them.
+
 ## Configuration
 
 All settings can be overridden with environment variables.

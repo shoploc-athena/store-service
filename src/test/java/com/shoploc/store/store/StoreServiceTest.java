@@ -6,16 +6,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.util.UUID;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import com.shoploc.store.exception.StoreAlreadyExistsException;
+import com.shoploc.store.security.StoreOwnershipChecker;
 
 class StoreServiceTest {
 
     private final StoreRepository repository = mock(StoreRepository.class);
-    private final StoreService service = new StoreService(repository);
+    private final StoreService service =
+            new StoreService(repository, mock(StoreOwnershipChecker.class), Clock.systemUTC());
 
     @Test
     void createStoreChecksOwnerIdUniqueness() {

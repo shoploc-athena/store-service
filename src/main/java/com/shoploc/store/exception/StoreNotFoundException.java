@@ -6,4 +6,8 @@ public class StoreNotFoundException extends RuntimeException {
     public StoreNotFoundException(UUID storeId) {
         super("Store not found: " + storeId);
     }
+
+    public StoreNotFoundException(String message) {
+        super(message);
+    }
 }

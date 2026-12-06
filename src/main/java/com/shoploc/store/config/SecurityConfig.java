@@ -54,7 +54,10 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // Public routes (the order matters: the first matching rule wins)
+                        // The order matters: the first matching rule wins.
+                        // Before the public "/api/stores/{id}", which would also match "/api/stores/mine"
+                        .requestMatchers(HttpMethod.GET, "/api/stores/mine").hasRole("MERCHANT")
+                        // Public routes
                         .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/articles/*/images/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/stores/{id}", "/api/stores/{id}/opening-hours").permitAll()

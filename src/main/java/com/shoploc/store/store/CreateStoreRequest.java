@@ -1,10 +1,8 @@
 package com.shoploc.store.store;
 
 import java.math.BigDecimal;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
-import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -39,13 +37,5 @@ public record CreateStoreRequest(
         @Schema(description = "Minutes a ready order stays available for pick-up",
                 example = "60", defaultValue = "60", minimum = "1")
         @Positive
-        Integer pickupExpiryDelayMin) {
-
-    /** A store has both coordinates or none: without them it is still visible but left out of itineraries. */
-    @JsonIgnore
-    @Schema(hidden = true)
-    @AssertTrue(message = "latitude and longitude must be given together")
-    public boolean isCoordinatesComplete() {
-        return (latitude == null) == (longitude == null);
-    }
+        Integer pickupExpiryDelayMin) implements StoreProfile {
 }

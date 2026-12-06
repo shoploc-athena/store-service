@@ -115,7 +115,7 @@ class StockApiTest {
 
     @Test
     void releaseGivesStockBack() throws Exception {
-        String token = token(UUID.randomUUID(), "CUSTOMER");
+        String token = orderService();
         String body = mvc.perform(json(post(RESERVE_URL, storeId, articleId), reserveBody(UUID.randomUUID(), 4), token))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
@@ -151,7 +151,7 @@ class StockApiTest {
 
     @Test
     void reserveConsumeAndReplayFlow() throws Exception {
-        String token = token(UUID.randomUUID(), "CUSTOMER");
+        String token = orderService();
         UUID order = UUID.randomUUID();
         String body = mvc.perform(json(post(RESERVE_URL, storeId, articleId), reserveBody(order, 4), token))
                 .andExpect(status().isOk())
@@ -180,25 +180,61 @@ class StockApiTest {
     }
 
     @Test
+    void customerCannotReserveConsumeOrRelease() throws Exception {
+        assertReservationsForbidden(token(UUID.randomUUID(), "CUSTOMER"));
+    }
+
+    @Test
+    void merchantCannotReserveConsumeOrReleaseEvenOnOwnStore() throws Exception {
+        assertReservationsForbidden(merchant(owner));
+    }
+
+    @Test
+    void serviceArticleReturns409() throws Exception {
+        UUID serviceId = articles.saveAndFlush(new Article(storeId, "Repair", 500L, ArticleType.SERVICE)).getId();
+        mvc.perform(get(STOCK_URL, storeId, serviceId))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath(CODE).value("NOT_A_PRODUCT"));
+        mvc.perform(json(put(STOCK_URL, storeId, serviceId), "{\"availableQuantity\":3,\"version\":0}", merchant(owner)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath(CODE).value("NOT_A_PRODUCT"));
+    }
+
+    @Test
     void reserveTooMuchReturns409() throws Exception {
         mvc.perform(json(post(RESERVE_URL, storeId, articleId), reserveBody(UUID.randomUUID(), 11),
-                        token(UUID.randomUUID(), "CUSTOMER")))
+                        orderService()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath(CODE).value("INSUFFICIENT_STOCK"));
     }
 
     @Test
     void reserveWithoutOrderIdReturns400() throws Exception {
-        mvc.perform(json(post(RESERVE_URL, storeId, articleId), "{\"quantity\":1}", token(UUID.randomUUID(), "CUSTOMER")))
+        mvc.perform(json(post(RESERVE_URL, storeId, articleId), "{\"quantity\":1}", orderService()))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void releaseUnknownReservationReturns404() throws Exception {
         mvc.perform(post(RESERVE_URL + "/{id}/release", storeId, articleId, UUID.randomUUID())
-                        .header("Authorization", "Bearer " + token(UUID.randomUUID(), "CUSTOMER")))
+                        .header("Authorization", "Bearer " + orderService()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath(CODE).value("RESERVATION_NOT_FOUND"));
+    }
+
+    private void assertReservationsForbidden(String token) throws Exception {
+        UUID reservationId = UUID.randomUUID();
+        mvc.perform(json(post(RESERVE_URL, storeId, articleId), reserveBody(UUID.randomUUID(), 4), token))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(RESERVE_URL + "/{id}/consume", storeId, articleId, reservationId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(RESERVE_URL + "/{id}/release", storeId, articleId, reservationId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(STOCK_URL, storeId, articleId))
+                .andExpect(jsonPath("$.availableQuantity").value(10))
+                .andExpect(jsonPath("$.reservedQuantity").value(0));
     }
 
     private static String reserveBody(UUID order, int quantity) {
@@ -208,6 +244,10 @@ class StockApiTest {
     private static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body, String token) {
         request.contentType(MediaType.APPLICATION_JSON).content(body);
         return token == null ? request : request.header("Authorization", "Bearer " + token);
+    }
+
+    private static String orderService() {
+        return token(UUID.randomUUID(), "ORDER_SERVICE");
     }
 
     private static String merchant(UUID user) {

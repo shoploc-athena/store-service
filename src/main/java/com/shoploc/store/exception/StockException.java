@@ -49,9 +49,9 @@ public class StockException extends RuntimeException {
         return new StockException(HttpStatus.BAD_REQUEST, "INVALID_QUANTITY", message);
     }
 
-    /** 400: services have no stock. */
+    /** 409: services have no stock. */
     public static StockException notAProduct(UUID articleId) {
-        return new StockException(HttpStatus.BAD_REQUEST, "NOT_A_PRODUCT",
+        return new StockException(HttpStatus.CONFLICT, "NOT_A_PRODUCT",
                 "Article " + articleId + " is a service and has no stock");
     }
 

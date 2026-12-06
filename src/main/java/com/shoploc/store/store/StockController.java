@@ -32,7 +32,7 @@ public class StockController {
     @GetMapping
     @Operation(summary = "Get the stock of a product", responses = {
             @ApiResponse(responseCode = "200", description = "Stock"),
-            @ApiResponse(responseCode = "400", description = "Article is a service"),
+            @ApiResponse(responseCode = "409", description = "Article is a service"),
             @ApiResponse(responseCode = "404", description = "Article not found in this store")})
     public StockService.StockResponse get(@PathVariable UUID storeId, @PathVariable UUID articleId) {
         return service.get(storeId, articleId);
@@ -46,7 +46,7 @@ public class StockController {
             @ApiResponse(responseCode = "401", description = "Authentication required"),
             @ApiResponse(responseCode = "403", description = "Not the owner"),
             @ApiResponse(responseCode = "404", description = "Store or article not found"),
-            @ApiResponse(responseCode = "409", description = "Stale stock version")})
+            @ApiResponse(responseCode = "409", description = "Stale stock version or article is a service")})
     public StockService.StockResponse update(@PathVariable UUID storeId, @PathVariable UUID articleId,
             @AuthenticationPrincipal Jwt jwt, @RequestBody UpdateStock request) {
         return service.update(storeId, articleId, jwt, integer(request.availableQuantity(), "availableQuantity"),
@@ -55,12 +55,13 @@ public class StockController {
 
     @PostMapping("/reservations")
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Reserve a quantity for an order (idempotent per order)", responses = {
+    @Operation(summary = "Reserve a quantity for an order (order-service only, idempotent per order)", responses = {
             @ApiResponse(responseCode = "200", description = "Reservation (new or existing)"),
             @ApiResponse(responseCode = "400", description = "Invalid quantity"),
             @ApiResponse(responseCode = "401", description = "Authentication required"),
+            @ApiResponse(responseCode = "403", description = "Caller is not order-service"),
             @ApiResponse(responseCode = "404", description = "Article not found in this store"),
-            @ApiResponse(responseCode = "409", description = "Insufficient stock, concurrent update or other quantity")})
+            @ApiResponse(responseCode = "409", description = "Insufficient stock, concurrent update, other quantity or service article")})
     public StockService.ReservationResponse reserve(@PathVariable UUID storeId, @PathVariable UUID articleId,
             @RequestBody Reserve request) {
         if (request.orderId() == null) {
@@ -71,9 +72,10 @@ public class StockController {
 
     @PostMapping("/reservations/{reservationId}/consume")
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Consume a reservation at pick-up (idempotent)", responses = {
+    @Operation(summary = "Consume a reservation at pick-up (order-service only, idempotent)", responses = {
             @ApiResponse(responseCode = "200", description = "Reservation consumed"),
             @ApiResponse(responseCode = "401", description = "Authentication required"),
+            @ApiResponse(responseCode = "403", description = "Caller is not order-service"),
             @ApiResponse(responseCode = "404", description = "Article or reservation not found"),
             @ApiResponse(responseCode = "409", description = "Reservation already released")})
     public StockService.ReservationResponse consume(@PathVariable UUID storeId, @PathVariable UUID articleId,
@@ -83,9 +85,10 @@ public class StockController {
 
     @PostMapping("/reservations/{reservationId}/release")
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Release a reservation when the order is cancelled (idempotent)", responses = {
+    @Operation(summary = "Release a reservation when the order is cancelled (order-service only, idempotent)", responses = {
             @ApiResponse(responseCode = "200", description = "Reservation released"),
             @ApiResponse(responseCode = "401", description = "Authentication required"),
+            @ApiResponse(responseCode = "403", description = "Caller is not order-service"),
             @ApiResponse(responseCode = "404", description = "Article or reservation not found"),
             @ApiResponse(responseCode = "409", description = "Reservation already consumed")})
     public StockService.ReservationResponse release(@PathVariable UUID storeId, @PathVariable UUID articleId,

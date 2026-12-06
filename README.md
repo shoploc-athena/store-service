@@ -117,15 +117,17 @@ In Docker, mount a volume on `/data/images` (see `shoploc-infra`) or the images 
 |---|---|---|---|
 | GET | `/api/stores/{storeId}/articles/{articleId}/stock` | Public | Available and reserved quantities, `outOfStock` flag, `version` |
 | PUT | `/api/stores/{storeId}/articles/{articleId}/stock` | Owner | Set `availableQuantity` (≥ 0) with the current `version` |
-| POST | `/api/stores/{storeId}/articles/{articleId}/stock/reservations` | Valid token | Reserve `quantity` (> 0) for `orderId` |
-| POST | `.../stock/reservations/{reservationId}/consume` | Valid token | Pick-up: removes the reserved quantity |
-| POST | `.../stock/reservations/{reservationId}/release` | Valid token | Cancellation: gives the quantity back to available |
+| POST | `/api/stores/{storeId}/articles/{articleId}/stock/reservations` | `ORDER_SERVICE` role | Reserve `quantity` (> 0) for `orderId` |
+| POST | `.../stock/reservations/{reservationId}/consume` | `ORDER_SERVICE` role | Pick-up: removes the reserved quantity |
+| POST | `.../stock/reservations/{reservationId}/release` | `ORDER_SERVICE` role | Cancellation: gives the quantity back to available |
 
 Rules: stock is never negative and `0` means out of stock. Reserving moves a quantity from available to reserved,
 so it cannot be sold twice. Reserve, consume and release are idempotent: replaying the same call returns the same
 reservation and changes nothing. Concurrent writes (order, merchant, ERP) are detected with the stock `version`.
 Errors: `409 INSUFFICIENT_STOCK`, `409 STALE_STOCK_VERSION`, `409 INVALID_RESERVATION_STATE`,
-`409 RESERVATION_MISMATCH`, `404 RESERVATION_NOT_FOUND`, `400 INVALID_QUANTITY`, `400 NOT_A_PRODUCT`.
+`409 RESERVATION_MISMATCH`, `409 NOT_A_PRODUCT` (the article is a service), `404 RESERVATION_NOT_FOUND`,
+`400 INVALID_QUANTITY`. Reservations are reserved to order-service: customers and merchants receive `403`.
+Until order-service authentication is defined (separate ticket), no user token can call them.
 
 ## Configuration
 

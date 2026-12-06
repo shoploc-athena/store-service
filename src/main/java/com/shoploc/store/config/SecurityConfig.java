@@ -60,9 +60,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/stores/{id}", "/api/stores/{id}/opening-hours").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/stores/*/articles/*/stock").permitAll()
                         .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        // Reservations are called on behalf of an order (order-service): a valid token is enough
+                        // Reservations belong to order-service only. No user token has this role, so customers
+                        // and merchants get 403. How order-service gets its token is a separate ticket.
                         .requestMatchers(HttpMethod.POST, "/api/stores/*/articles/*/stock/reservations",
-                                "/api/stores/*/articles/*/stock/reservations/*/*").authenticated()
+                                "/api/stores/*/articles/*/stock/reservations/*/*").hasRole("ORDER_SERVICE")
                         // Merchant routes
                         .requestMatchers("/api/stores/**").hasRole("MERCHANT")
                         // Everything else needs a valid token

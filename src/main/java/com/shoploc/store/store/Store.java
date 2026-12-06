@@ -66,6 +66,14 @@ public class Store {
         this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
     }
 
+    /**
+     * Makes the entity dirty even when no other field changed, so that the next flush writes the row.
+     * The UPDATE carries "where version = ?": a change committed by someone else is then always detected.
+     */
+    public void markUpdated() {
+        this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
+    }
+
     public UUID getId() { return id; }
     public UUID getOwnerId() { return ownerId; }
     public String getName() { return name; }
@@ -79,6 +87,8 @@ public class Store {
     public OffsetDateTime getUpdatedAt() { return updatedAt; }
     public Integer getVersion() { return version; }
 
+    public void setName(String name) { this.name = name; }
+    public void setAddress(String address) { this.address = address; }
     public void setDescription(String description) { this.description = description; }
     public void setLatitude(BigDecimal latitude) { this.latitude = latitude; }
     public void setLongitude(BigDecimal longitude) { this.longitude = longitude; }

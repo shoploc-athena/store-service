@@ -10,7 +10,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +30,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -45,11 +51,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** GET /api/stores/mine, GET /api/stores/{id} and PUT /api/stores/{id} through the real security chain. */
+/**
+ * GET /api/stores/mine, GET /api/stores/{id} and PUT /api/stores/{id} through the real security chain.
+ * The clock is frozen at the stored updated_at: every PUT runs with now() equal to the saved value,
+ * so the version check is tested without any help from the clock.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class StoreProfileApiTest {
+    private static final Instant FROZEN_NOW = Instant.parse("2026-01-01T00:00:00Z");
     private static final String SECRET = "test-secret-test-secret-test-secret-test";
     private static final String MINE = "/api/stores/mine";
     private static final String CODE = "$.code";
@@ -70,6 +81,15 @@ class StoreProfileApiTest {
     @Autowired StoreRepository stores;
     @Autowired PlatformTransactionManager transactions;
 
+    @TestConfiguration(proxyBeanMethods = false)
+    static class FrozenClock {
+        @Bean
+        @Primary
+        Clock frozenClock() {
+            return Clock.fixed(FROZEN_NOW, ZoneOffset.UTC);
+        }
+    }
+
     private final List<UUID> owners = new ArrayList<>();
     private UUID owner;
     private UUID storeId;
@@ -83,6 +103,7 @@ class StoreProfileApiTest {
         store.setLatitude(new BigDecimal("50.640224"));
         store.setLongitude(new BigDecimal("3.062451"));
         storeId = stores.saveAndFlush(store).getId();
+        jdbc.update("UPDATE store SET updated_at = ? WHERE id = ?", OffsetDateTime.ofInstant(FROZEN_NOW, ZoneOffset.UTC), storeId);
         path = "/api/stores/" + storeId;
     }
 

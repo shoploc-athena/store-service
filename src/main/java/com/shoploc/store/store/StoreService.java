@@ -2,6 +2,8 @@ package com.shoploc.store.store;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -24,10 +26,12 @@ public class StoreService {
 
     private final StoreRepository stores;
     private final StoreOwnershipChecker ownership;
+    private final Clock clock;
 
-    public StoreService(StoreRepository stores, StoreOwnershipChecker ownership) {
+    public StoreService(StoreRepository stores, StoreOwnershipChecker ownership, Clock clock) {
         this.stores = stores;
         this.ownership = ownership;
+        this.clock = clock;
     }
 
     /** Creates the store of a merchant; it is visible at once since the account was validated by the association. */
@@ -72,20 +76,22 @@ public class StoreService {
     /**
      * Replaces the profile of a store owned by the caller. A stale version, or a change saved by
      * someone else in the meantime, throws OptimisticLockingFailureException and nothing is changed.
-     * Every accepted update writes the row and increases the version, even if the profile is the same.
+     * Every accepted update increases the version once, even if the profile is the same.
      */
     @Transactional
     public StoreResponse update(UUID storeId, Jwt jwt, UpdateStoreRequest request) {
-        Store store = ownership.requireOwnedStore(storeId, jwt);
-        if (!store.getVersion().equals(request.version())) {
+        ownership.requireOwnedStore(storeId, jwt);
+        // The version is checked by the UPDATE itself (where version = ?), which always runs:
+        // an unchanged profile cannot skip the check, whatever the clock says.
+        int updated = stores.updateProfileIfVersion(storeId, request.version(),
+                request.name(), request.description(), request.address(),
+                rounded(request.latitude()), rounded(request.longitude()),
+                request.pickupExpiryDelayMin(), OffsetDateTime.now(clock));
+        if (updated == 0) {
             throw new OptimisticLockingFailureException("Stale store version");
         }
-        applyProfile(store, request);
-        store.setPickupExpiryDelayMin(request.pickupExpiryDelayMin());
-        // Without this, an unchanged profile sends no UPDATE: a change committed by another request
-        // after our read would go unnoticed, and we would answer 200 without applying this profile.
-        store.markUpdated();
-        return StoreResponse.from(stores.saveAndFlush(store));
+        return stores.findById(storeId).map(StoreResponse::from)
+                .orElseThrow(() -> new StoreNotFoundException(storeId));
     }
 
     private static void applyProfile(Store store, StoreProfile profile) {

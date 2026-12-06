@@ -1,22 +1,54 @@
 package com.shoploc.store.product;
 
+import java.util.UUID;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import com.shoploc.store.store.Article;
+import com.shoploc.store.store.ArticleRepository;
+import com.shoploc.store.store.ArticleType;
+import com.shoploc.store.store.Stock;
+import com.shoploc.store.store.StockRepository;
+import com.shoploc.store.store.Store;
+import com.shoploc.store.store.StoreRepository;
+import com.shoploc.store.store.StoreStatus;
 
 @Component
+@Profile("dev")
 public class DataInitializer implements CommandLineRunner {
 
-    private final ProductRepository repository;
+    private static final UUID DEMO_OWNER_ID = UUID.fromString("00000000-0000-0000-0000-000000000099");
 
-    public DataInitializer(ProductRepository repository) {
-        this.repository = repository;
+    private final StoreRepository storeRepository;
+    private final ArticleRepository articleRepository;
+    private final StockRepository stockRepository;
+
+    public DataInitializer(StoreRepository storeRepository, ArticleRepository articleRepository,
+            StockRepository stockRepository) {
+        this.storeRepository = storeRepository;
+        this.articleRepository = articleRepository;
+        this.stockRepository = stockRepository;
     }
 
     @Override
+    @Transactional
     public void run(String... args) {
-        if (repository.count() == 0) {
-            repository.save(new Product("Baguette", "Traditional French baguette, baked every morning", 1.10));
-            repository.save(new Product("Fromage de chèvre", "Fresh local goat cheese", 6.50));
+        if (storeRepository.existsByOwnerId(DEMO_OWNER_ID)) {
+            return;
         }
+        Store demoStore = storeRepository.save(
+                new Store(DEMO_OWNER_ID, "Boulangerie du Coin", "123 Main Street", StoreStatus.ACTIVE, 30));
+        addProduct(demoStore.getId(), "Baguette", "Traditional French baguette, baked every morning", 110L, 50);
+        addProduct(demoStore.getId(), "Fromage de chèvre", "Fresh local goat cheese", 650L, 30);
+    }
+
+    private void addProduct(UUID storeId, String name, String description, long priceCents, int quantity) {
+        Article article = new Article(storeId, name, priceCents, ArticleType.PRODUCT);
+        article.setDescription(description);
+        article.setPublished(true);
+        Stock stock = new Stock(articleRepository.save(article).getId());
+        stock.setAvailableQuantity(quantity);
+        stockRepository.save(stock);
     }
 }

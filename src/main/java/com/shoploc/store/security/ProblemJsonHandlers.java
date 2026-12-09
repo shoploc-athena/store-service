@@ -25,6 +25,12 @@ public class ProblemJsonHandlers implements AuthenticationEntryPoint, AccessDeni
         write(response, HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Missing, expired or invalid token");
     }
 
+    /** 401 on the internal routes (/internal/**): the caller must send the internal key, not a user token. */
+    public AuthenticationEntryPoint internalKeyRequired() {
+        return (request, response, exception) ->
+                write(response, HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Missing or invalid internal key");
+    }
+
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,
                        AccessDeniedException exception) throws IOException {

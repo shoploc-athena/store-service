@@ -29,4 +29,10 @@ class SecurityProbeController {
     String privateRoute() {
         return "ok";
     }
+
+    /** A route between services: needs the internal key. */
+    @GetMapping("/internal/probe")
+    String internalRoute() {
+        return "ok";
+    }
 }

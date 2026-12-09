@@ -4,8 +4,10 @@ import java.sql.SQLException;
 import java.util.Comparator;
 import java.util.Map;
 import com.shoploc.store.store.ArticleController;
+import com.shoploc.store.store.InternalReservationController;
 import com.shoploc.store.store.StockController;
 import com.shoploc.store.store.StoreController;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -15,11 +17,14 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /** Turns our exceptions into HTTP errors (format application/problem+json). */
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    private static final String CODE = "code";
 
     @ExceptionHandler(StoreNotFoundException.class)
     public ProblemDetail handleStoreNotFound(StoreNotFoundException e) {
@@ -45,7 +50,27 @@ public class ApiExceptionHandler {
     @ExceptionHandler(StockException.class)
     public ProblemDetail handleStock(StockException e) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(e.getStatus(), e.getMessage());
-        problem.setProperty("code", e.getCode());
+        problem.setProperty(CODE, e.getCode());
+        e.getProperties().forEach(problem::setProperty);
+        return problem;
+    }
+
+    /** Bean Validation errors, one entry per invalid field. */
+    static ProblemDetail validationProblem(String detail, MethodArgumentNotValidException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
+        problem.setProperty(CODE, "VALIDATION_ERROR");
+        problem.setProperty("errors", e.getBindingResult().getFieldErrors().stream()
+                .sorted(Comparator.comparing(FieldError::getField))
+                .map(error -> Map.of("field", error.getField(),
+                        "message", String.valueOf(error.getDefaultMessage())))
+                .toList());
+        return problem;
+    }
+
+    /** Malformed JSON or a value of the wrong type (for example a text instead of a number). */
+    static ProblemDetail invalidBody(String detail) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
+        problem.setProperty(CODE, "INVALID_BODY");
         return problem;
     }
 
@@ -90,9 +115,32 @@ public class ApiExceptionHandler {
         }
     }
 
+    /** Errors of the internal reservation API (order-service), always as application/problem+json. */
+    @RestControllerAdvice(assignableTypes = InternalReservationController.class)
+    public static class InternalReservationErrors {
+
+        @ExceptionHandler(MethodArgumentNotValidException.class)
+        public ProblemDetail handleInvalidRequest(MethodArgumentNotValidException e) {
+            return validationProblem("Invalid reservation request", e);
+        }
+
+        @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+        public ProblemDetail handleUnreadableRequest(Exception e) {
+            return invalidBody("Malformed JSON, value of the wrong type or invalid order id");
+        }
+
+        /** Still in conflict after the retries of OrderReservationService: the caller can try again. */
+        @ExceptionHandler(ConcurrencyFailureException.class)
+        public ProblemDetail handleConcurrentChange(ConcurrencyFailureException e) {
+            StockException stale = StockException.staleVersion();
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(stale.getStatus(), stale.getMessage());
+            problem.setProperty(CODE, stale.getCode());
+            return problem;
+        }
+    }
+
     @RestControllerAdvice(assignableTypes = StoreController.class)
     public static class StoreErrors {
-        private static final String CODE = "code";
 
         @ExceptionHandler(StoreAlreadyExistsException.class)
         public ProblemDetail handleStoreAlreadyExists(StoreAlreadyExistsException e) {
@@ -113,23 +161,13 @@ public class ApiExceptionHandler {
         /** Bean Validation errors, one entry per invalid field. */
         @ExceptionHandler(MethodArgumentNotValidException.class)
         public ProblemDetail handleInvalidStore(MethodArgumentNotValidException e) {
-            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid store");
-            problem.setProperty(CODE, "VALIDATION_ERROR");
-            problem.setProperty("errors", e.getBindingResult().getFieldErrors().stream()
-                    .sorted(Comparator.comparing(FieldError::getField))
-                    .map(error -> Map.of("field", error.getField(),
-                            "message", String.valueOf(error.getDefaultMessage())))
-                    .toList());
-            return problem;
+            return validationProblem("Invalid store", e);
         }
 
         /** Malformed JSON or a value of the wrong type (for example a text instead of a number). */
         @ExceptionHandler(HttpMessageNotReadableException.class)
         public ProblemDetail handleUnreadableBody(HttpMessageNotReadableException e) {
-            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-                    "Malformed JSON or value of the wrong type");
-            problem.setProperty(CODE, "INVALID_BODY");
-            return problem;
+            return invalidBody("Malformed JSON or value of the wrong type");
         }
     }
 }

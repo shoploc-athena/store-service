@@ -129,6 +129,27 @@ Errors: `409 INSUFFICIENT_STOCK`, `409 STALE_STOCK_VERSION`, `409 INVALID_RESERV
 `400 INVALID_QUANTITY`. Reservations are reserved to order-service: customers and merchants receive `403`.
 Until order-service authentication is defined (separate ticket), no user token can call them.
 
+## Demo data
+
+The Spring profile `demo` loads fictitious stores for the city of the instance (`CITY`), through the
+repeatable Flyway migrations of `src/main/resources/db/demo/<city>/`. It is enabled only by
+`docker-compose.demo.yml` in `shoploc-infra`, never in production (it replaces the `dev` profile there).
+
+| City | Content |
+|---|---|
+| `lille` | 3 active stores with coordinates and opening hours, 5 published products each. "Pain aux figues" is out of stock; "Miel de Flandre" has a single item left. |
+| `paris` | 1 store, 2 published products |
+
+- The ids are fixed (listed in `shoploc-infra/doc/RUN.md`). The `ownerId` of each store is the id of a demo
+  merchant of `user-service`, so the demo merchant sees their store.
+- Restarting, or replaying a changed file, never creates a duplicate (`ON CONFLICT DO NOTHING`).
+  Existing rows are not updated: reset with `docker compose down -v`.
+- A file only accepts its own city: loading the Lille data in another city stops the migration.
+
+```bash
+SPRING_PROFILES_ACTIVE=demo CITY=lille ./mvnw spring-boot:run
+```
+
 ## Configuration
 
 All settings can be overridden with environment variables.

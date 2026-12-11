@@ -168,7 +168,10 @@ answers `200` again. `409 INVALID_RESERVATION_STATE` if the order was already pi
 Rules: available stock = stock minus the `RESERVED` quantities, never negative. Two orders for the last
 item at the same time: only one gets it. The stock `version` (optimistic locking) detects the second write;
 the whole call is then tried again from a fresh read (5 attempts at most), so the other order gets
-`409 INSUFFICIENT_STOCK`. Consuming the stock at pick-up (`CONSUMED`) is not part of this API yet.
+`409 INSUFFICIENT_STOCK`. Calls for the same order are handled one after the other (PostgreSQL lock on the
+order id, held until the end of the transaction): a replay sent while the first call is still running
+answers `200`, and a different call for the same order answers `409 RESERVATION_MISMATCH`.
+Consuming the stock at pick-up (`CONSUMED`) is not part of this API yet.
 
 ## Configuration
 

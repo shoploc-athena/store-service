@@ -25,6 +25,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <ul>
  * <li>All the lines are reserved or none: one transaction, and every check is done before the first write.</li>
  * <li>Replaying the same call returns the existing reservations and does not touch the stock again.</li>
+ * <li>Calls for the same order are handled one after the other: each transaction starts with a lock on the
+ * order id. Without it, two calls could both read "no reservation yet": two different calls would both
+ * succeed, and a replay could see the stock its twin just took and answer INSUFFICIENT_STOCK.</li>
  * <li>Reserving moves the quantity from available to reserved, so available = stock - RESERVED quantities,
  * never negative. Releasing moves it back.</li>
  * <li>Two orders writing the same stock at the same time: the @Version of Stock makes the second write fail
@@ -65,6 +68,7 @@ public class OrderReservationService {
     }
 
     private Result reserveOnce(UUID orderId, List<Line> lines) {
+        reservations.lockOrder(orderId);
         List<StockReservation> existing = reservations.findByOrderId(orderId);
         if (!existing.isEmpty()) {
             Map<UUID, Integer> reserved = existing.stream()
@@ -101,6 +105,7 @@ public class OrderReservationService {
     }
 
     private OrderReservations releaseOnce(UUID orderId) {
+        reservations.lockOrder(orderId);
         List<StockReservation> list = new ArrayList<>(reservations.findByOrderId(orderId));
         if (list.isEmpty()) {
             throw StockException.orderReservationsNotFound(orderId);

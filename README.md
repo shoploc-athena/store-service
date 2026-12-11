@@ -67,6 +67,19 @@ Other services:
 
 No Maven installation is needed: use the wrapper (`mvnw`).
 
+### Line endings (Windows)
+
+The `.gitattributes` file fixes the line endings: `mvnw` always uses LF and `*.cmd` files always use CRLF. Without it, Git on Windows (`core.autocrlf=true`) reports `mvnw.cmd` as modified right after the clone, although its content is the same.
+
+If `git status` shows `mvnw.cmd` as modified after you pull a branch that contains `.gitattributes`, run:
+
+```bash
+git add --renormalize .
+git status
+```
+
+Then check that only the files you changed appear. Do not commit `mvnw.cmd` unless you really changed it.
+
 ### Run locally
 
 ```bash
@@ -346,7 +359,6 @@ Integration and repository tests run against a PostgreSQL container managed by T
 store-service
 ├── .github/                  # CI workflows, PR template
 ├── src/main/java/com/shoploc/store   # Application code
-├── src/main/resources        # Configuration
 ├── src/test/java             # Tests
 ├── Dockerfile                # Container image
 ├── pom.xml                   # Maven build
@@ -389,4 +401,3 @@ Master MIAGE, Université de Lille.
 - Lan
 - Brunine
 - Angela
-

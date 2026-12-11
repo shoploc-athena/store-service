@@ -13,9 +13,8 @@ import com.shoploc.store.security.InternalApiKeyFilter;
  */
 @Configuration
 @SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
-@SecurityScheme(name = OpenApiConfig.INTERNAL_KEY, type = SecuritySchemeType.APIKEY, in = SecuritySchemeIn.HEADER,
-        paramName = InternalApiKeyFilter.HEADER, description = "Key shared by the services (INTERNAL_API_KEY)")
+@SecurityScheme(name = InternalApiKeyFilter.OPENAPI_SCHEME, type = SecuritySchemeType.APIKEY,
+        in = SecuritySchemeIn.HEADER, paramName = InternalApiKeyFilter.HEADER,
+        description = "Key shared by the services (INTERNAL_API_KEY)")
 public class OpenApiConfig {
-
-    public static final String INTERNAL_KEY = "internalApiKey";
 }

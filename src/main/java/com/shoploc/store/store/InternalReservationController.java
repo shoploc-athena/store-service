@@ -2,7 +2,7 @@ package com.shoploc.store.store;
 
 import java.util.List;
 import java.util.UUID;
-import com.shoploc.store.config.OpenApiConfig;
+import com.shoploc.store.security.InternalApiKeyFilter;
 import com.shoploc.store.store.OrderReservationService.OrderReservations;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/internal/stock-reservations")
 @Tag(name = "Internal - stock reservations",
         description = "Called by order-service with the X-Internal-Api-Key header. Not exposed by the gateway.")
-@SecurityRequirement(name = OpenApiConfig.INTERNAL_KEY)
+@SecurityRequirement(name = InternalApiKeyFilter.OPENAPI_SCHEME)
 public class InternalReservationController {
 
     private static final String JSON = "application/json";

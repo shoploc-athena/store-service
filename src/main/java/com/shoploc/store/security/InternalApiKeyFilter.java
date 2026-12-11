@@ -25,6 +25,8 @@ public class InternalApiKeyFilter extends OncePerRequestFilter {
 
     public static final String HEADER = "X-Internal-Api-Key";
     public static final String ROLE = "INTERNAL_SERVICE";
+    /** Name of the security scheme of the internal key in the OpenAPI document. */
+    public static final String OPENAPI_SCHEME = "internalApiKey";
 
     /** Hash of the configured key, or null when no key is configured. */
     private final byte[] expectedDigest;

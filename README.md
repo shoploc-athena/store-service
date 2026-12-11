@@ -359,6 +359,7 @@ Integration and repository tests run against a PostgreSQL container managed by T
 store-service
 ├── .github/                  # CI workflows, PR template
 ├── src/main/java/com/shoploc/store   # Application code
+├── src/main/resources        # Configuration
 ├── src/test/java             # Tests
 ├── Dockerfile                # Container image
 ├── pom.xml                   # Maven build

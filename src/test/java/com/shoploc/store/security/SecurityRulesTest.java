@@ -113,6 +113,46 @@ class SecurityRulesTest {
                 .andExpect(status().isOk());
     }
 
+    // ---- internal routes (between services): internal key only ----
+
+    private static final String INTERNAL_KEY = "test-internal-key-test-internal-key-test";
+
+    @Test
+    void internalRouteWithoutKeyGives401WithProblemJson() throws Exception {
+        mockMvc.perform(get("/internal/probe"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
+                .andExpect(jsonPath("$.detail").value("Missing or invalid internal key"));
+    }
+
+    @Test
+    void internalRouteWithAWrongKeyGives401() throws Exception {
+        mockMvc.perform(get("/internal/probe").header(InternalApiKeyFilter.HEADER, INTERNAL_KEY + "x"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/internal/probe").header(InternalApiKeyFilter.HEADER, ""))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void internalRouteRefusesAUserToken() throws Exception {
+        mockMvc.perform(get("/internal/probe")
+                        .header("Authorization", bearer(TestTokens.valid(user, "ORDER_SERVICE"))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void internalRouteWithTheKeyGets200() throws Exception {
+        mockMvc.perform(get("/internal/probe").header(InternalApiKeyFilter.HEADER, INTERNAL_KEY))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void internalKeyDoesNotOpenTheUserRoutes() throws Exception {
+        mockMvc.perform(get("/api/private-probe").header(InternalApiKeyFilter.HEADER, INTERNAL_KEY))
+                .andExpect(status().isUnauthorized());
+    }
+
     // ---- 403, 404, 200: merchant routes ----
 
     @Test

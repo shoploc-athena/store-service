@@ -5,9 +5,13 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
+import jakarta.servlet.DispatcherType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -24,14 +28,18 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import com.shoploc.store.security.InternalApiKeyFilter;
 import com.shoploc.store.security.ProblemJsonHandlers;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication.Type;
 
 @Configuration
 @ConditionalOnWebApplication(type = Type.SERVLET)
-@EnableConfigurationProperties(ShoplocProperties.class)
+@EnableConfigurationProperties({ShoplocProperties.class, InternalApiProperties.class})
 public class SecurityConfig {
+
+    private static final Logger LOG = LoggerFactory.getLogger(SecurityConfig.class);
 
     /** Checks signature, expiration and city of every token received (the user-service signs them). */
     @Bean
@@ -49,12 +57,40 @@ public class SecurityConfig {
         return decoder;
     }
 
+    /**
+     * Calls between services (/internal/**): authenticated by the internal key only, never by a user token.
+     * This chain is checked before the main one. The nginx gateway does not forward /internal.
+     */
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemJsonHandlers handlers) {        http
+    @Order(1)
+    public SecurityFilterChain internalApiFilterChain(HttpSecurity http, InternalApiProperties properties,
+                                                      ProblemJsonHandlers handlers) {
+        if (!properties.enabled()) {
+            LOG.warn("INTERNAL_API_KEY is not set: every call to /internal/** will be refused with 401");
+        }
+        http
+                .securityMatcher("/internal/**")
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .requestCache(cache -> cache.disable())
+                .addFilterBefore(new InternalApiKeyFilter(properties.apiKey()), AnonymousAuthenticationFilter.class)
+                .authorizeHttpRequests(auth -> auth.anyRequest().hasRole(InternalApiKeyFilter.ROLE))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(handlers.internalKeyRequired())
+                        .accessDeniedHandler(handlers));
+        return http.build();
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemJsonHandlers handlers) {
+        http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // The order matters: the first matching rule wins.
+                        // Error pages (uncaught exception, sendError) keep their real status instead of 401.
+                        // Only the server makes ERROR dispatches: a client calling /error still needs a token.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         // Before the public "/api/stores/{id}", which would also match "/api/stores/mine"
                         .requestMatchers(HttpMethod.GET, "/api/stores/mine").hasRole("MERCHANT")
                         // Public routes

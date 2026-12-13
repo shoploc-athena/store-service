@@ -128,6 +128,50 @@ Errors: `409 INSUFFICIENT_STOCK`, `409 STALE_STOCK_VERSION`, `409 INVALID_RESERV
 `409 RESERVATION_MISMATCH`, `409 NOT_A_PRODUCT` (the article is a service), `404 RESERVATION_NOT_FOUND`,
 `400 INVALID_QUANTITY`. Reservations are reserved to order-service: customers and merchants receive `403`.
 Until order-service authentication is defined (separate ticket), no user token can call them.
+order-service reserves the stock of a whole order through the internal API below.
+
+## Internal API (between services)
+
+Called by `order-service` only. These routes are **not** forwarded by the nginx gateway (it only exposes
+`/api/...`), and they need the header `X-Internal-Api-Key` with the key shared by the services
+(`INTERNAL_API_KEY`). A missing or wrong key gives `401`; a user token is not accepted here.
+The OpenAPI contract (`/v3/api-docs`, tag *Internal - stock reservations*) is the reference for the
+WireMock stubs of order-service.
+
+| Method | Route | Description |
+|---|---|---|
+| POST | `/internal/stock-reservations` | Reserve every line of an order, all or nothing |
+| POST | `/internal/stock-reservations/{orderId}/release` | Order cancelled: put the reserved quantities back on sale |
+
+```json
+POST /internal/stock-reservations
+{ "orderId": "4f6c...", "lines": [ { "articleId": "8a1c...", "quantity": 2 } ] }
+
+201 Created (200 OK when the same call is replayed)
+{ "orderId": "4f6c...",
+  "reservations": [ { "id": "d02e...", "articleId": "8a1c...", "quantity": 2, "status": "RESERVED" } ] }
+```
+
+| Status | Meaning |
+|---|---|
+| `201` | Reserved: one `RESERVED` line per article, the available stock goes down |
+| `200` | Same `orderId` and same lines already reserved: same result, stock and lines unchanged |
+| `400` | `VALIDATION_ERROR` (no `orderId`, no lines, quantity not strictly positive, more than 100 lines), `INVALID_BODY`, `DUPLICATE_ARTICLE` |
+| `401` | Missing or wrong internal key |
+| `404` | `ARTICLE_NOT_FOUND`, unknown articles listed in `articles` |
+| `409` | Nothing reserved: `INSUFFICIENT_STOCK` (each article out of stock or with too little stock in `articles`, with `requested` and `available`), `NOT_A_PRODUCT`, `RESERVATION_MISMATCH` (the order already reserved other lines), `STALE_STOCK_VERSION` |
+
+Release answers `200` with the reservations, now `RELEASED`. A second release changes nothing and
+answers `200` again. `409 INVALID_RESERVATION_STATE` if the order was already picked up (`CONSUMED`),
+`404 RESERVATION_NOT_FOUND` if the order has no reservation.
+
+Rules: available stock = stock minus the `RESERVED` quantities, never negative. Two orders for the last
+item at the same time: only one gets it. The stock `version` (optimistic locking) detects the second write;
+the whole call is then tried again from a fresh read (5 attempts at most), so the other order gets
+`409 INSUFFICIENT_STOCK`. Calls for the same order are handled one after the other (PostgreSQL lock on the
+order id, held until the end of the transaction): a replay sent while the first call is still running
+answers `200`, and a different call for the same order answers `409 RESERVATION_MISMATCH`.
+Consuming the stock at pick-up (`CONSUMED`) is not part of this API yet.
 
 ## Demo data
 
@@ -162,6 +206,7 @@ All settings can be overridden with environment variables.
 | `CITY` | Required | City accepted in the authentication token (for example `lille`) |
 | `JWT_SECRET` | Required | Shared HS256 secret used by `user-service`, at least 32 UTF-8 bytes |
 | `IMAGES_DIR` | `/data/images` | Folder where article images are stored (mount a volume on it in Docker) |
+| `INTERNAL_API_KEY` | Empty | Key shared with `order-service` for `/internal/**`, at least 32 UTF-8 bytes. Empty: every internal call gets `401` |
 
 Never commit real secrets. Use environment variables or a local `.env` file (ignored by Git).
 
@@ -309,6 +354,7 @@ A token is refused with `401` if it is missing, expired, modified, or issued for
 | `GET /api/products/**`, `GET /api/stores/{id}`, `GET /api/stores/{id}/opening-hours`, `/actuator/health` | Public |
 | `POST /api/stores`, `GET /api/stores/mine` | `ROLE_MERCHANT` |
 | Other routes under `/api/stores/**` | `ROLE_MERCHANT`, and the store must belong to the caller (`403` otherwise, `404` if it does not exist) |
+| `/internal/**` | Header `X-Internal-Api-Key` with `INTERNAL_API_KEY` (no user token) |
 | Any other route | Valid token |
 
 Errors are returned as `application/problem+json` with a `code` field (`UNAUTHORIZED`, `FORBIDDEN`, `STORE_NOT_FOUND`).

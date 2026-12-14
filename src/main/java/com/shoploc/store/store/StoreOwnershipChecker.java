@@ -1,12 +1,10 @@
-package com.shoploc.store.security;
+package com.shoploc.store.store;
 
 import java.util.UUID;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 import com.shoploc.store.exception.StoreNotFoundException;
-import com.shoploc.store.store.Store;
-import com.shoploc.store.store.StoreRepository;
 
 /**
  * Reusable check: 404 if the store does not exist, 403 if the caller is not its owner.

@@ -19,7 +19,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import com.shoploc.store.exception.ArticleNotFoundException;
-import com.shoploc.store.security.StoreOwnershipChecker;
 
 class ArticleServiceTest {
 

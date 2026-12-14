@@ -1,8 +1,13 @@
-package com.shoploc.store.exception;
+package com.shoploc.store.handler;
 
 import java.sql.SQLException;
 import java.util.Comparator;
 import java.util.Map;
+import com.shoploc.store.exception.ArticleNotFoundException;
+import com.shoploc.store.exception.ImageException;
+import com.shoploc.store.exception.StockException;
+import com.shoploc.store.exception.StoreAlreadyExistsException;
+import com.shoploc.store.exception.StoreNotFoundException;
 import com.shoploc.store.store.ArticleController;
 import com.shoploc.store.store.InternalReservationController;
 import com.shoploc.store.store.StockController;

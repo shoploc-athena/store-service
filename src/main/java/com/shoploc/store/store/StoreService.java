@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.shoploc.store.exception.StoreAlreadyExistsException;
 import com.shoploc.store.exception.StoreNotFoundException;
-import com.shoploc.store.security.StoreOwnershipChecker;
 
 @Service
 public class StoreService {

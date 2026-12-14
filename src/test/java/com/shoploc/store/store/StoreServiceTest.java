@@ -12,7 +12,6 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import com.shoploc.store.exception.StoreAlreadyExistsException;
-import com.shoploc.store.security.StoreOwnershipChecker;
 
 class StoreServiceTest {
 

@@ -5,7 +5,6 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import com.shoploc.store.exception.ArticleNotFoundException;
-import com.shoploc.store.security.StoreOwnershipChecker;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

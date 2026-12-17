@@ -3,7 +3,6 @@ package com.shoploc.store.store;
 import java.util.UUID;
 import com.shoploc.store.exception.ArticleNotFoundException;
 import com.shoploc.store.exception.StockException;
-import com.shoploc.store.security.StoreOwnershipChecker;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

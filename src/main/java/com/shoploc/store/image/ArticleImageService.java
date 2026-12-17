@@ -9,9 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import com.shoploc.store.exception.ArticleNotFoundException;
 import com.shoploc.store.exception.ImageException;
-import com.shoploc.store.security.StoreOwnershipChecker;
 import com.shoploc.store.store.Article;
 import com.shoploc.store.store.ArticleRepository;
+import com.shoploc.store.store.StoreOwnershipChecker;
 
 @Service
 public class ArticleImageService {

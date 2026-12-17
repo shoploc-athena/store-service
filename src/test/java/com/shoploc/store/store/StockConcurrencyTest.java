@@ -10,7 +10,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import com.shoploc.store.TestcontainersConfiguration;
-import com.shoploc.store.exception.ApiExceptionHandler;
+import com.shoploc.store.handler.ApiExceptionHandler;
 import com.shoploc.store.exception.StockException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

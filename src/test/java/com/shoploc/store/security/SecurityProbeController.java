@@ -6,6 +6,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
+import com.shoploc.store.store.StoreOwnershipChecker;
 
 /** Test only: two fake routes used to check the security rules (this class is not in src/main). */
 @RestController

@@ -23,6 +23,7 @@ import com.shoploc.store.product.ProductController;
 import com.shoploc.store.product.CatalogService;
 import com.shoploc.store.store.Store;
 import com.shoploc.store.store.StoreRepository;
+import com.shoploc.store.store.StoreOwnershipChecker;
 import com.shoploc.store.store.StoreStatus;
 
 /**

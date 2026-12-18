@@ -1,6 +1,8 @@
 package com.shoploc.store.store;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,6 +16,11 @@ public interface StoreRepository extends JpaRepository<Store, UUID> {
     boolean existsByOwnerId(UUID ownerId);
 
     Optional<Store> findByOwnerId(UUID ownerId);
+
+    /** Locks the store row until the end of the transaction (used to replace the opening hours safely). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Store s where s.id = :id")
+    Optional<Store> lockById(@Param("id") UUID id);
 
     /**
      * Replaces the profile and increases the version, only if the version is still the given one.

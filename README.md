@@ -437,7 +437,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and review rules.
 
 ## CI/CD
 
-A GitHub Actions pipeline runs on every push and pull request: build, tests, static analysis. On `main`, it also builds a Docker image and publishes it to the GitHub Container Registry.
+A GitHub Actions pipeline runs on every push and pull request: build, tests, static analysis. After a push to `develop` or `main`, it also builds a Docker image and publishes it to the GitHub Container Registry.
 
 ## Eco-design
 
@@ -447,12 +447,18 @@ This project follows the French [RGESN](https://ecoresponsable.numerique.gouv.fr
 
 | Item | Status |
 |---|---|
-| Project skeleton | In progress |
-| Product endpoint | Done |
-| Dockerfile | Done |
-| CI pipeline | Done |
-| Static analysis | Done |
-| Database migrations (Flyway) | In progress |
+| Store profile: create, read, update, public page | Done |
+| Articles (products and services) and their publication | Done |
+| Stock: public read, update by the owner | Done |
+| Article images: upload, delete, download | Done |
+| Public catalogue (`GET /api/products`, built from the articles) | Done |
+| Internal API: stock reservation and release for `order-service` | Done |
+| Demo data (`demo` profile, Lille and Paris) | Done |
+| Database migrations (Flyway `V1` to `V5`; `V5` drops the legacy `product` table) | Done |
+| Dockerfile, CI pipeline, SonarCloud and CodeQL analysis | Done |
+| Opening hours | Tables and demo data only, no API yet |
+| Favourites | Not started |
+| Code organised in layers (GLOP-180) | Planned after the MVP |
 
 ## Team
 

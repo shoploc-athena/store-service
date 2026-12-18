@@ -244,6 +244,8 @@ Never commit real secrets. Use environment variables or a local `.env` file (ign
 | GET | `/api/stores/mine` | Read the store of the authenticated merchant |
 | GET | `/api/stores/{id}` | Public page of a store |
 | PUT | `/api/stores/{id}` | Replace the profile of the merchant's store (owner only) |
+| GET | `/api/stores/{id}/opening-hours` | Public opening hours of a store, sorted by day then opening time |
+| PUT | `/api/stores/{id}/opening-hours` | Replace the whole week of opening hours (owner only) |
 
 ### Create a store
 
@@ -294,6 +296,45 @@ with code `STALE_STORE_VERSION` and nothing is changed: read the store again bef
 | `401` / `403` | No valid token / not a merchant, or not the owner of this store |
 | `404` | Unknown store (`STORE_NOT_FOUND`) |
 | `409` | Stale version (`STALE_STORE_VERSION`) |
+
+### Opening hours
+
+The usual opening hours of a store are a list of ranges, in the local time of the store:
+
+```json
+[
+  {"dayOfWeek": 1, "openTime": "09:00", "closeTime": "12:00"},
+  {"dayOfWeek": 1, "openTime": "14:00", "closeTime": "19:00"},
+  {"dayOfWeek": 6, "openTime": "09:00", "closeTime": "12:30"}
+]
+```
+
+- `GET /api/stores/{id}/opening-hours` (public, no token needed): the week, sorted by day then by
+  opening time. An empty list means the store is closed all week. Like the public page, a `DISABLED`
+  store returns `404` to everyone except its owner.
+- `PUT /api/stores/{id}/opening-hours` (owner only): the list replaces the whole saved week, in one
+  transaction. The answer is the new week, sorted. Two replacements sent at the same time are applied
+  one after the other (the store row is locked), so the result is always one of the two weeks.
+
+| Field or rule | Constraint |
+|---|---|
+| `dayOfWeek` | Required, `1` (Monday) to `7` (Sunday) |
+| `openTime`, `closeTime` | Required, `HH:mm` (`00:00` to `23:59`); `closeTime` after `openTime`, so a range cannot cross midnight |
+| Ranges of one day | At most 4, and they must not overlap; a range may start when the previous one ends (`09:00-12:00` then `12:00-14:00`) |
+| Whole list | Empty list allowed (closed all week); at most 28 ranges |
+
+If one rule is broken, nothing is saved and the answer is `400` with code `VALIDATION_ERROR` and one
+entry per problem in `errors`. `field` gives the position in the list, for example
+`{"field": "[1].openTime", "message": "overlaps range [0] of the same day"}`.
+
+| Status (`PUT`) | Meaning |
+|---|---|
+| `200` | Week saved; the new week, sorted |
+| `400` | A rule is broken (`VALIDATION_ERROR`) or malformed JSON, not a list, wrong type (`INVALID_BODY`) |
+| `401` / `403` | No valid token / not a merchant, or not the owner of this store |
+| `404` | Unknown store (`STORE_NOT_FOUND`) |
+
+Exceptional hours (closed days, holidays) are not part of this API.
 
 ### Public catalogue
 

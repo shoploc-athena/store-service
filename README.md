@@ -8,19 +8,20 @@
 ## Table of contents
 
 1. [About](#about)
-2. [Responsibilities](#responsibilities)
-3. [Tech stack](#tech-stack)
-4. [Getting started](#getting-started)
-5. [Configuration](#configuration)
-6. [API](#api)
-7. [Authentication](#authentication)
-8. [Running the tests](#running-the-tests)
-9. [Project structure](#project-structure)
-10. [Branching and commits](#branching-and-commits)
-11. [CI/CD](#cicd)
-12. [Eco-design](#eco-design)
-13. [Project status](#project-status)
-14. [Team](#team)
+2. [Documentation](#documentation)
+3. [Responsibilities](#responsibilities)
+4. [Tech stack](#tech-stack)
+5. [Getting started](#getting-started)
+6. [Configuration](#configuration)
+7. [API](#api)
+8. [Authentication](#authentication)
+9. [Running the tests](#running-the-tests)
+10. [Project structure](#project-structure)
+11. [Branching and commits](#branching-and-commits)
+12. [CI/CD](#cicd)
+13. [Eco-design](#eco-design)
+14. [Project status](#project-status)
+15. [Team](#team)
 
 ## About
 
@@ -36,6 +37,10 @@ Other services:
 | `notification-analytics-service` | Notifications, statistics and reports |
 | `shoploc-frontend` | Web application (React) and gateway |
 | `shoploc-infra` | Docker Compose, diagrams, shared documentation |
+
+## Documentation
+
+The architecture documentation of ShopLoc is shared by all services, in [shoploc-infra/doc](https://github.com/shoploc-athena/shoploc-infra/tree/develop/doc): architecture, decisions (ADR), code architecture, data, communication between services, run guide. [doc/README.md](doc/README.md) links to each document and lists the sections about `store-service`.
 
 ## Responsibilities
 

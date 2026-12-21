@@ -5,11 +5,13 @@ import java.util.Comparator;
 import java.util.Map;
 import com.shoploc.store.exception.ArticleNotFoundException;
 import com.shoploc.store.exception.ImageException;
+import com.shoploc.store.exception.InvalidOpeningHoursException;
 import com.shoploc.store.exception.StockException;
 import com.shoploc.store.exception.StoreAlreadyExistsException;
 import com.shoploc.store.exception.StoreNotFoundException;
 import com.shoploc.store.store.ArticleController;
 import com.shoploc.store.store.InternalReservationController;
+import com.shoploc.store.store.OpeningHoursController;
 import com.shoploc.store.store.StockController;
 import com.shoploc.store.store.StoreController;
 import org.springframework.dao.ConcurrencyFailureException;
@@ -57,6 +59,17 @@ public class ApiExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(e.getStatus(), e.getMessage());
         problem.setProperty(CODE, e.getCode());
         e.getProperties().forEach(problem::setProperty);
+        return problem;
+    }
+
+    /** Opening hours that break a rule, one entry per invalid field in the order of the request. */
+    @ExceptionHandler(InvalidOpeningHoursException.class)
+    public ProblemDetail handleInvalidOpeningHours(InvalidOpeningHoursException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid opening hours");
+        problem.setProperty(CODE, "VALIDATION_ERROR");
+        problem.setProperty("errors", e.getProblems().stream()
+                .map(error -> Map.of("field", error.field(), "message", error.message()))
+                .toList());
         return problem;
     }
 
@@ -141,6 +154,16 @@ public class ApiExceptionHandler {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(stale.getStatus(), stale.getMessage());
             problem.setProperty(CODE, stale.getCode());
             return problem;
+        }
+    }
+
+    @RestControllerAdvice(assignableTypes = OpeningHoursController.class)
+    public static class OpeningHoursErrors {
+
+        /** Malformed JSON, not a list, or a value of the wrong type (for example a text instead of a day number). */
+        @ExceptionHandler(HttpMessageNotReadableException.class)
+        public ProblemDetail handleUnreadableBody(HttpMessageNotReadableException e) {
+            return invalidBody("Malformed JSON, not a list, or value of the wrong type");
         }
     }
 

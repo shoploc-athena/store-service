@@ -1,4 +1,4 @@
-package com.shoploc.store.image;
+package com.shoploc.store.entity;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;

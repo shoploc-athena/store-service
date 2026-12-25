@@ -1,8 +1,9 @@
-package com.shoploc.store.image;
+package com.shoploc.store.repository;
 
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import com.shoploc.store.entity.ArticleImage;
 
 public interface ArticleImageRepository extends JpaRepository<ArticleImage, UUID> {
 

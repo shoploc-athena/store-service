@@ -1,4 +1,4 @@
-package com.shoploc.store.image;
+package com.shoploc.store.config;
 
 import java.nio.file.Path;
 import org.springframework.boot.context.properties.ConfigurationProperties;

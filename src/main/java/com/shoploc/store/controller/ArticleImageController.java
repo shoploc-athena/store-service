@@ -1,7 +1,8 @@
-package com.shoploc.store.image;
+package com.shoploc.store.controller;
 
 import java.net.URI;
 import java.util.UUID;
+import com.shoploc.store.service.ArticleImageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;

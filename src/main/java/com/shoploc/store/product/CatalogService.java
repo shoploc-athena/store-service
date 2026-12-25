@@ -1,6 +1,6 @@
 package com.shoploc.store.product;
 
-import com.shoploc.store.image.ArticleImageService;
+import com.shoploc.store.service.ArticleImageService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

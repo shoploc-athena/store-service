@@ -1,4 +1,4 @@
-package com.shoploc.store.image;
+package com.shoploc.store.service;
 
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -21,6 +21,7 @@ import javax.imageio.stream.ImageOutputStream;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 import org.springframework.stereotype.Component;
+import com.shoploc.store.config.ImageProperties;
 import com.shoploc.store.exception.ImageException;
 
 /**

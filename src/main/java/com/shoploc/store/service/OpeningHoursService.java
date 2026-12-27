@@ -1,13 +1,13 @@
-package com.shoploc.store.store;
+package com.shoploc.store.service;
 
 import java.util.List;
 import java.util.UUID;
 import com.shoploc.store.exception.StoreNotFoundException;
 import com.shoploc.store.dto.OpeningHoursRange;
 import com.shoploc.store.entity.StoreOpeningHours;
-import com.shoploc.store.entity.StoreStatus;
 import com.shoploc.store.repository.StoreOpeningHoursRepository;
 import com.shoploc.store.repository.StoreRepository;
+import com.shoploc.store.entity.StoreStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

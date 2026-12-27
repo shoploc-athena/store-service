@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.service;
 
 import java.util.ArrayList;
 import java.util.Comparator;

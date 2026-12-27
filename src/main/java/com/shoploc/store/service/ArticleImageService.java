@@ -14,7 +14,6 @@ import com.shoploc.store.exception.ImageException;
 import com.shoploc.store.repository.ArticleImageRepository;
 import com.shoploc.store.entity.Article;
 import com.shoploc.store.repository.ArticleRepository;
-import com.shoploc.store.store.StoreOwnershipChecker;
 
 @Service
 public class ArticleImageService {

@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.service;
 
 import java.util.UUID;
 import com.shoploc.store.exception.ArticleNotFoundException;

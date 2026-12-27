@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.controller;
 
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.shoploc.store.dto.OpeningHoursRange;
+import com.shoploc.store.service.OpeningHoursService;
 
 @RestController
 @RequestMapping("/api/stores/{id}/opening-hours")

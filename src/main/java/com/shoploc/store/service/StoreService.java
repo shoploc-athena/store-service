@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -26,7 +26,7 @@ import com.shoploc.store.repository.StoreRepository;
 public class StoreService {
 
     /** Proposed value, to be confirmed by the PO. */
-    static final int DEFAULT_PICKUP_EXPIRY_DELAY_MIN = 60;
+    public static final int DEFAULT_PICKUP_EXPIRY_DELAY_MIN = 60;
 
     private static final int COORDINATE_SCALE = 6;
     private static final String ONE_STORE_PER_OWNER = "store_owner_unique";

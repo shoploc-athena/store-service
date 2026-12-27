@@ -22,7 +22,6 @@ import com.shoploc.store.dto.CreateStoreRequest;
 import com.shoploc.store.dto.PublicStoreResponse;
 import com.shoploc.store.dto.StoreResponse;
 import com.shoploc.store.dto.UpdateStoreRequest;
-import com.shoploc.store.entity.Store;
 import com.shoploc.store.service.StoreService;
 
 @RestController

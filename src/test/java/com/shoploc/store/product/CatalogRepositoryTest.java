@@ -3,6 +3,8 @@ package com.shoploc.store.product;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.shoploc.store.TestcontainersConfiguration;
+import com.shoploc.store.dto.CatalogArticle;
+import com.shoploc.store.service.CatalogService;
 import com.shoploc.store.store.Article;
 import com.shoploc.store.store.ArticleType;
 import com.shoploc.store.store.Stock;

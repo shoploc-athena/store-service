@@ -1,4 +1,4 @@
-package com.shoploc.store.product;
+package com.shoploc.store.config;
 
 import java.util.UUID;
 import org.springframework.boot.CommandLineRunner;

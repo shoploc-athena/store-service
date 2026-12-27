@@ -1,5 +1,7 @@
-package com.shoploc.store.product;
+package com.shoploc.store.controller;
 
+import com.shoploc.store.dto.CatalogArticle;
+import com.shoploc.store.service.CatalogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;

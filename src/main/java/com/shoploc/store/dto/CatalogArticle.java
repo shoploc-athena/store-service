@@ -1,4 +1,4 @@
-package com.shoploc.store.product;
+package com.shoploc.store.dto;
 
 import com.shoploc.store.store.ArticleType;
 import java.util.List;

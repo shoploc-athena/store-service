@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.service;
 
 import com.shoploc.store.entity.Article;
 import com.shoploc.store.entity.ArticleType;

@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.service;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;

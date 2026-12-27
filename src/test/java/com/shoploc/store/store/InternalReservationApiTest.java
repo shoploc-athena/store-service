@@ -11,6 +11,7 @@ import com.shoploc.store.repository.ArticleRepository;
 import com.shoploc.store.repository.StockRepository;
 import com.shoploc.store.repository.StockReservationRepository;
 import com.shoploc.store.repository.StoreRepository;
+import com.shoploc.store.service.StockService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;

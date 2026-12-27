@@ -1,6 +1,7 @@
 package com.shoploc.store.store;
 
 import com.shoploc.store.repository.StoreRepository;
+import com.shoploc.store.service.StoreService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;

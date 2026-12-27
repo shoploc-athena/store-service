@@ -1,4 +1,4 @@
-package com.shoploc.store.handler;
+package com.shoploc.store.controller;
 
 import java.sql.SQLException;
 import java.util.Comparator;
@@ -9,11 +9,6 @@ import com.shoploc.store.exception.InvalidOpeningHoursException;
 import com.shoploc.store.exception.StockException;
 import com.shoploc.store.exception.StoreAlreadyExistsException;
 import com.shoploc.store.exception.StoreNotFoundException;
-import com.shoploc.store.store.ArticleController;
-import com.shoploc.store.store.InternalReservationController;
-import com.shoploc.store.store.OpeningHoursController;
-import com.shoploc.store.store.StockController;
-import com.shoploc.store.store.StoreController;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;

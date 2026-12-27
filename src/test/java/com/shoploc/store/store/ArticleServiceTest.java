@@ -7,6 +7,8 @@ import com.shoploc.store.entity.Store;
 import com.shoploc.store.entity.StoreStatus;
 import com.shoploc.store.repository.ArticleRepository;
 import com.shoploc.store.repository.StockRepository;
+import com.shoploc.store.service.ArticleService;
+import com.shoploc.store.service.StoreOwnershipChecker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;

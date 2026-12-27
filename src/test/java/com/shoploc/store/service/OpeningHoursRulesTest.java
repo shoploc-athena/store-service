@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.service;
 
 import com.shoploc.store.dto.OpeningHoursRange;
 import com.shoploc.store.entity.StoreOpeningHours;

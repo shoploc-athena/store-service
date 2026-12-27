@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.controller;
 
 import java.net.URI;
 import java.util.UUID;
@@ -26,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tools.jackson.databind.JsonNode;
 import com.shoploc.store.entity.ArticleType;
+import com.shoploc.store.service.ArticleService;
 
 @RestController
 @RequestMapping("/api/stores/{storeId}/articles")

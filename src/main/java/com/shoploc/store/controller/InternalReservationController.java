@@ -1,9 +1,10 @@
-package com.shoploc.store.store;
+package com.shoploc.store.controller;
 
 import java.util.List;
 import java.util.UUID;
 import com.shoploc.store.security.InternalApiKeyFilter;
-import com.shoploc.store.store.OrderReservationService.OrderReservations;
+import com.shoploc.store.service.OrderReservationService;
+import com.shoploc.store.service.OrderReservationService.OrderReservations;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;

@@ -18,6 +18,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import com.shoploc.store.dto.CreateStoreRequest;
+import com.shoploc.store.dto.PublicStoreResponse;
+import com.shoploc.store.dto.StoreResponse;
+import com.shoploc.store.dto.UpdateStoreRequest;
 
 @RestController
 @RequestMapping("/api/stores")

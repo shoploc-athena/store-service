@@ -13,6 +13,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.shoploc.store.exception.StoreAlreadyExistsException;
 import com.shoploc.store.exception.StoreNotFoundException;
+import com.shoploc.store.dto.CreateStoreRequest;
+import com.shoploc.store.dto.PublicStoreResponse;
+import com.shoploc.store.dto.StoreResponse;
+import com.shoploc.store.dto.StoreProfile;
+import com.shoploc.store.dto.UpdateStoreRequest;
+import com.shoploc.store.entity.Store;
+import com.shoploc.store.entity.StoreStatus;
+import com.shoploc.store.repository.StoreRepository;
 
 @Service
 public class StoreService {

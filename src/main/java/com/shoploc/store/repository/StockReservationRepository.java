@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -6,6 +6,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.shoploc.store.entity.StockReservation;
 
 public interface StockReservationRepository extends JpaRepository<StockReservation, UUID> {
     List<StockReservation> findByOrderId(UUID orderId);

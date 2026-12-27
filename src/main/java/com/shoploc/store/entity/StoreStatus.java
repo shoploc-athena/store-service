@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.entity;
 
 public enum StoreStatus {
     ACTIVE,

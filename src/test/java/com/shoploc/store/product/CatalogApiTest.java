@@ -11,11 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.shoploc.store.TestcontainersConfiguration;
 import com.shoploc.store.entity.ArticleImage;
-import com.shoploc.store.store.Article;
-import com.shoploc.store.store.ArticleType;
-import com.shoploc.store.store.Stock;
-import com.shoploc.store.store.Store;
-import com.shoploc.store.store.StoreStatus;
+import com.shoploc.store.entity.Article;
+import com.shoploc.store.entity.ArticleType;
+import com.shoploc.store.entity.Stock;
+import com.shoploc.store.entity.Store;
+import com.shoploc.store.entity.StoreStatus;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import java.util.UUID;

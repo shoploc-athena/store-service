@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.repository;
 
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
+import com.shoploc.store.entity.Store;
 
 public interface StoreRepository extends JpaRepository<Store, UUID> {
 

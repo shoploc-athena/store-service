@@ -1,6 +1,6 @@
 package com.shoploc.store.dto;
 
-import com.shoploc.store.store.ArticleType;
+import com.shoploc.store.entity.ArticleType;
 import java.util.List;
 import java.util.UUID;
 

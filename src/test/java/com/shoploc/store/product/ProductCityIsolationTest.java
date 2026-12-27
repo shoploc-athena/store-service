@@ -3,9 +3,9 @@ package com.shoploc.store.product;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.shoploc.store.CityDatabases;
-import com.shoploc.store.store.Article;
-import com.shoploc.store.store.ArticleRepository;
-import com.shoploc.store.store.ArticleType;
+import com.shoploc.store.entity.Article;
+import com.shoploc.store.entity.ArticleType;
+import com.shoploc.store.repository.ArticleRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ConfigurableApplicationContext;
 import java.util.UUID;

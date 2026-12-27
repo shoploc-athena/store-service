@@ -1,5 +1,14 @@
 package com.shoploc.store.store;
 
+import com.shoploc.store.entity.Article;
+import com.shoploc.store.entity.ArticleType;
+import com.shoploc.store.entity.ReservationStatus;
+import com.shoploc.store.entity.StockReservation;
+import com.shoploc.store.entity.Store;
+import com.shoploc.store.entity.StoreStatus;
+import com.shoploc.store.repository.ArticleRepository;
+import com.shoploc.store.repository.StockReservationRepository;
+import com.shoploc.store.repository.StoreRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

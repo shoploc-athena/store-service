@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.dto;
 
 import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonIgnore;

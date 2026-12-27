@@ -11,10 +11,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import com.shoploc.store.exception.StoreNotFoundException;
-import com.shoploc.store.store.Store;
-import com.shoploc.store.store.StoreRepository;
+import com.shoploc.store.entity.Store;
+import com.shoploc.store.entity.StoreStatus;
+import com.shoploc.store.repository.StoreRepository;
 import com.shoploc.store.store.StoreOwnershipChecker;
-import com.shoploc.store.store.StoreStatus;
 
 /** Unit test: no Spring context and no database (the repository is a fake made with Mockito). */
 class StoreOwnershipCheckerTest {

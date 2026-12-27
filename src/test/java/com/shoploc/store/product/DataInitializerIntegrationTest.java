@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import com.shoploc.store.TestcontainersConfiguration;
-import com.shoploc.store.store.StoreRepository;
+import com.shoploc.store.repository.StoreRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc

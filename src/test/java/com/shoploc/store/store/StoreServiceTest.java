@@ -1,5 +1,9 @@
 package com.shoploc.store.store;
 
+import com.shoploc.store.dto.CreateStoreRequest;
+import com.shoploc.store.entity.Store;
+import com.shoploc.store.entity.StoreStatus;
+import com.shoploc.store.repository.StoreRepository;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;

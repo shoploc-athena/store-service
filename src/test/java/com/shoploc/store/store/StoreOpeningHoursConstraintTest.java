@@ -1,5 +1,10 @@
 package com.shoploc.store.store;
 
+import com.shoploc.store.entity.Store;
+import com.shoploc.store.entity.StoreOpeningHours;
+import com.shoploc.store.entity.StoreStatus;
+import com.shoploc.store.repository.StoreOpeningHoursRepository;
+import com.shoploc.store.repository.StoreRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

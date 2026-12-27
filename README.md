@@ -499,7 +499,7 @@ This project follows the French [RGESN](https://ecoresponsable.numerique.gouv.fr
 | Dockerfile, CI pipeline, SonarCloud and CodeQL analysis | Done |
 | Opening hours | Tables and demo data only, no API yet |
 | Favourites | Not started |
-| Code organised in layers (GLOP-180) | Planned after the MVP |
+| Code organised in layers (GLOP-180) | Done |
 
 ## Team
 

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import com.shoploc.store.store.ArticleType;
+import com.shoploc.store.entity.ArticleType;
 import com.shoploc.store.dto.CatalogArticle;
 import com.shoploc.store.repository.CatalogRepository;
 import com.shoploc.store.service.CatalogService;

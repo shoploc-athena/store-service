@@ -21,10 +21,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.shoploc.store.config.SecurityConfig;
 import com.shoploc.store.controller.ProductController;
 import com.shoploc.store.service.CatalogService;
-import com.shoploc.store.store.Store;
-import com.shoploc.store.store.StoreRepository;
+import com.shoploc.store.entity.Store;
+import com.shoploc.store.entity.StoreStatus;
+import com.shoploc.store.repository.StoreRepository;
 import com.shoploc.store.store.StoreOwnershipChecker;
-import com.shoploc.store.store.StoreStatus;
+import com.shoploc.store.entity.StoreStatus;
 
 /**
  * Tests the security rules on the HTTP layer, without a database

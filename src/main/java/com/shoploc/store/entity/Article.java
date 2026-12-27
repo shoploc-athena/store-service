@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.entity;
 
 import jakarta.persistence.*;
 import java.time.OffsetDateTime;

@@ -12,6 +12,8 @@ import java.util.TreeMap;
 import java.util.UUID;
 import com.shoploc.store.exception.InvalidOpeningHoursException;
 import com.shoploc.store.exception.InvalidOpeningHoursException.FieldProblem;
+import com.shoploc.store.dto.OpeningHoursRange;
+import com.shoploc.store.entity.StoreOpeningHours;
 
 /**
  * Rules of a weekly schedule. A day has from 0 to 4 ranges; a range closes after it opens and cannot

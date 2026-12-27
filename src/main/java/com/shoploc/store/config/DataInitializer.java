@@ -5,14 +5,14 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import com.shoploc.store.store.Article;
-import com.shoploc.store.store.ArticleRepository;
-import com.shoploc.store.store.ArticleType;
-import com.shoploc.store.store.Stock;
-import com.shoploc.store.store.StockRepository;
-import com.shoploc.store.store.Store;
-import com.shoploc.store.store.StoreRepository;
-import com.shoploc.store.store.StoreStatus;
+import com.shoploc.store.entity.Article;
+import com.shoploc.store.entity.ArticleType;
+import com.shoploc.store.entity.Stock;
+import com.shoploc.store.entity.Store;
+import com.shoploc.store.entity.StoreStatus;
+import com.shoploc.store.repository.ArticleRepository;
+import com.shoploc.store.repository.StockRepository;
+import com.shoploc.store.repository.StoreRepository;
 
 @Component
 @Profile("dev")

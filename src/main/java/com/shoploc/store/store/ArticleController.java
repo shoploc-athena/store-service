@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tools.jackson.databind.JsonNode;
+import com.shoploc.store.entity.ArticleType;
 
 @RestController
 @RequestMapping("/api/stores/{storeId}/articles")

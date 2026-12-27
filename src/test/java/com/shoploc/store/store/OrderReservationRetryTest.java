@@ -1,5 +1,12 @@
 package com.shoploc.store.store;
 
+import com.shoploc.store.entity.Article;
+import com.shoploc.store.entity.ArticleType;
+import com.shoploc.store.entity.ReservationStatus;
+import com.shoploc.store.entity.Stock;
+import com.shoploc.store.repository.ArticleRepository;
+import com.shoploc.store.repository.StockRepository;
+import com.shoploc.store.repository.StockReservationRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;

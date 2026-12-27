@@ -1,5 +1,10 @@
 package com.shoploc.store.store;
 
+import com.shoploc.store.entity.Store;
+import com.shoploc.store.entity.StoreOpeningHours;
+import com.shoploc.store.entity.StoreStatus;
+import com.shoploc.store.repository.StoreOpeningHoursRepository;
+import com.shoploc.store.repository.StoreRepository;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.groups.Tuple.tuple;

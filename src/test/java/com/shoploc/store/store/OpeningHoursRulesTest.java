@@ -1,5 +1,7 @@
 package com.shoploc.store.store;
 
+import com.shoploc.store.dto.OpeningHoursRange;
+import com.shoploc.store.entity.StoreOpeningHours;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;

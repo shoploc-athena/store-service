@@ -1,5 +1,8 @@
 package com.shoploc.store.store;
 
+import com.shoploc.store.entity.Store;
+import com.shoploc.store.entity.StoreStatus;
+import com.shoploc.store.repository.StoreRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

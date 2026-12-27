@@ -1,4 +1,4 @@
-package com.shoploc.store.store;
+package com.shoploc.store.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.UUID;
+import com.shoploc.store.entity.Article;
 
 public interface ArticleRepository extends JpaRepository<Article, UUID> {
     Page<Article> findByStoreId(UUID storeId, Pageable pageable);

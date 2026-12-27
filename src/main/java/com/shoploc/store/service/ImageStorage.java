@@ -1,4 +1,4 @@
-package com.shoploc.store.image;
+package com.shoploc.store.service;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import org.springframework.stereotype.Component;
+import com.shoploc.store.config.ImageProperties;
 
 /**
  * Reads and writes the image files in the images folder (IMAGES_DIR).

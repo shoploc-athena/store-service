@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.shoploc.store.TestcontainersConfiguration;
-import com.shoploc.store.image.ArticleImage;
+import com.shoploc.store.entity.ArticleImage;
 import com.shoploc.store.store.Article;
 import com.shoploc.store.store.ArticleType;
 import com.shoploc.store.store.Stock;

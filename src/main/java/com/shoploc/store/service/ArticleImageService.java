@@ -1,4 +1,4 @@
-package com.shoploc.store.image;
+package com.shoploc.store.service;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -7,8 +7,11 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import com.shoploc.store.config.ImageProperties;
+import com.shoploc.store.entity.ArticleImage;
 import com.shoploc.store.exception.ArticleNotFoundException;
 import com.shoploc.store.exception.ImageException;
+import com.shoploc.store.repository.ArticleImageRepository;
 import com.shoploc.store.store.Article;
 import com.shoploc.store.store.ArticleRepository;
 import com.shoploc.store.store.StoreOwnershipChecker;

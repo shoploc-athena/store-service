@@ -30,6 +30,7 @@ import javax.imageio.ImageIO;
 import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.shoploc.store.TestcontainersConfiguration;
+import com.shoploc.store.config.ImageProperties;
 import com.shoploc.store.store.Article;
 import com.shoploc.store.store.ArticleRepository;
 import com.shoploc.store.store.ArticleType;

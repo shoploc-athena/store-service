@@ -25,7 +25,6 @@ import com.shoploc.store.entity.Store;
 import com.shoploc.store.entity.StoreStatus;
 import com.shoploc.store.repository.StoreRepository;
 import com.shoploc.store.store.StoreOwnershipChecker;
-import com.shoploc.store.entity.StoreStatus;
 
 /**
  * Tests the security rules on the HTTP layer, without a database

@@ -37,6 +37,12 @@ public class ProblemJsonHandlers implements AuthenticationEntryPoint, AccessDeni
         write(response, HttpStatus.FORBIDDEN, "FORBIDDEN", "You are not allowed to do this");
     }
 
+    /** 403 for a restricted token (see PasswordChangeRequiredFilter): same body as the user-service. */
+    public void passwordChangeRequired(HttpServletResponse response) throws IOException {
+        write(response, HttpStatus.FORBIDDEN, "PASSWORD_CHANGE_REQUIRED",
+                "The password must be changed before any other action");
+    }
+
     private void write(HttpServletResponse response, HttpStatus status, String code, String detail) throws IOException {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

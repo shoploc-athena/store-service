@@ -497,7 +497,7 @@ This project follows the French [RGESN](https://ecoresponsable.numerique.gouv.fr
 | Demo data (`demo` profile, Lille and Paris) | Done |
 | Database migrations (Flyway `V1` to `V5`; `V5` drops the legacy `product` table) | Done |
 | Dockerfile, CI pipeline, SonarCloud and CodeQL analysis | Done |
-| Opening hours | Tables and demo data only, no API yet |
+| Opening hours | Done |
 | Favourites | Not started |
 | Code organised in layers (GLOP-180) | Done |
 

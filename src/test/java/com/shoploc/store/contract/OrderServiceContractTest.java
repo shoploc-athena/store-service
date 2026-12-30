@@ -1,9 +1,9 @@
 package com.shoploc.store.contract;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -99,21 +99,23 @@ class OrderServiceContractTest {
         when(stores.publicProfile(STORE, null)).thenThrow(new StoreNotFoundException(STORE));
         exchanges.add(exchange("store-not-found", "GET", "/api/stores/" + STORE, null, 404));
 
-        when(catalogue.list(any(), anyInt(), anyInt())).thenReturn(new PageImpl<>(List.of(
+        when(catalogue.list(eq(STORE), eq(0), eq(100))).thenReturn(new PageImpl<>(List.of(
                 new CatalogArticle(ARTICLE, STORE, "Bakery", "Bread", null, 250L,
                         ArticleType.PRODUCT, true, List.of())),
                 PageRequest.of(0, 100), 1));
         exchanges.add(exchange("catalogue", "GET", "/api/products?storeId=" + STORE + "&page=0&size=100", null, 200));
+        verify(catalogue).list(STORE, 0, 100);
 
         var result = new OrderReservationService.OrderReservations(ORDER, List.of());
-        when(reservations.reserve(any(), any())).thenReturn(new OrderReservationService.Result(true, result));
+        var lines = List.of(new OrderReservationService.Line(ARTICLE, 2));
+        when(reservations.reserve(eq(ORDER), eq(lines))).thenReturn(new OrderReservationService.Result(true, result));
         exchanges.add(exchange("reserve-created", "POST", RESERVE, REQUEST, 201));
-        when(reservations.reserve(any(), any())).thenReturn(new OrderReservationService.Result(false, result));
+        when(reservations.reserve(eq(ORDER), eq(lines))).thenReturn(new OrderReservationService.Result(false, result));
         exchanges.add(exchange("reserve-replayed", "POST", RESERVE, REQUEST, 200));
-        when(reservations.reserve(any(), any())).thenThrow(StockException.insufficientForOrder(
+        when(reservations.reserve(eq(ORDER), eq(lines))).thenThrow(StockException.insufficientForOrder(
                 List.of(new StockException.Shortage(ARTICLE, 2, 1))));
         exchanges.add(exchange("insufficient-stock", "POST", RESERVE, REQUEST, 409));
-        doThrow(StockException.articlesNotFound(List.of(ARTICLE))).when(reservations).reserve(any(), any());
+        doThrow(StockException.articlesNotFound(List.of(ARTICLE))).when(reservations).reserve(eq(ORDER), eq(lines));
         exchanges.add(exchange("article-not-found", "POST", RESERVE, REQUEST, 404));
         exchanges.add(exchange("invalid-request", "POST", RESERVE,
                 REQUEST.replace("\"quantity\":2", "\"quantity\":0"), 400));
@@ -144,9 +146,11 @@ class OrderServiceContractTest {
         assertConsumedSchemas(openapi);
         ((ObjectNode) openapi.get("paths")).retain("/api/products", "/api/stores/{id}",
                 RESERVE, RESERVE + "/{orderId}/release");
+        ((ObjectNode) openapi.at("/paths/~1api~1stores~1{id}")).retain("get");
         ((ObjectNode) openapi.at("/components/schemas")).retain("PublicStoreResponse", "PageCatalogArticle",
                 "CatalogArticle", "Image", "PageableObject", "SortObject", "ReserveRequest", "ReservationLine",
                 "OrderReservations", "Reservation", "ProblemDetail");
+        assertReferencesResolve(openapi, openapi);
         Path output = Path.of("target", "contracts", "store-service.json");
         Files.createDirectories(output.getParent());
         Files.writeString(output, JSON.writerWithDefaultPrettyPrinter()
@@ -205,6 +209,17 @@ class OrderServiceContractTest {
         assertThat(property.path("type").asString()).as("%s.%s type", schema, field).isEqualTo(type);
         if (format != null) {
             assertThat(property.path("format").asString()).as("%s.%s format", schema, field).isEqualTo(format);
+        }
+    }
+
+    private static void assertReferencesResolve(JsonNode docs, JsonNode node) {
+        if (node.isObject() && node.has("$ref")) {
+            String reference = node.get("$ref").asString();
+            assertThat(reference).startsWith("#/");
+            assertThat(docs.at(reference.substring(1)).isMissingNode()).as(reference).isFalse();
+        }
+        if (node.isObject() || node.isArray()) {
+            node.valueStream().forEach(child -> assertReferencesResolve(docs, child));
         }
     }
 

@@ -454,6 +454,26 @@ Required environment variables (the service refuses to start without them):
 
 Integration and repository tests run against a PostgreSQL container managed by Testcontainers. Docker is required to run tests. The first run downloads the PostgreSQL container image and may take a minute or two.
 
+### Contracts consumed by order-service (GLOP-194)
+
+```bash
+./mvnw -B -Dtest=OrderServiceContractTest test
+```
+
+This focused test needs no Docker. It uses the real catalogue, store and internal reservation controllers,
+JSON serialization, validation and security, with mocked storage services. It checks the consumed OpenAPI
+fields and exports `target/contracts/store-service.json` (OpenAPI and actual HTTP responses).
+The normal `verify` command runs it in CI as well.
+
+The export covers store lookup, catalogue pagination, reservation creation/replay, insufficient stock,
+unknown articles, invalid quantities, release and release errors. A valid user JWT cannot replace the
+internal key; the key cannot open merchant routes. Existing database tests still check the reservation
+transactions and stock changes.
+
+Merge this provider change before the GLOP-194 order-service change: its CI checks out store-service
+`develop`, regenerates this export and compares it with its checked-in consumed contract. Do not edit
+exported JSON by hand or refresh the consumer baseline merely to bypass an incompatible change.
+
 ## Project structure
 
 ```text

@@ -470,7 +470,7 @@ unknown articles, invalid quantities, release and release errors. A valid user J
 internal key; the key cannot open merchant routes. Existing database tests still check the reservation
 transactions and stock changes.
 
-Merge this provider change before the GLOP-194 order-service change: its CI checks out store-service
+The order-service CI checks out store-service
 `develop`, regenerates this export and compares it with its checked-in consumed contract. Do not edit
 exported JSON by hand or refresh the consumer baseline merely to bypass an incompatible change.
 

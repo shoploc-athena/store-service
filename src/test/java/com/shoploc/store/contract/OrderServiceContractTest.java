@@ -1,7 +1,6 @@
 package com.shoploc.store.contract;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -99,7 +98,7 @@ class OrderServiceContractTest {
         when(stores.publicProfile(STORE, null)).thenThrow(new StoreNotFoundException(STORE));
         exchanges.add(exchange("store-not-found", "GET", "/api/stores/" + STORE, null, 404));
 
-        when(catalogue.list(eq(STORE), eq(0), eq(100))).thenReturn(new PageImpl<>(List.of(
+        when(catalogue.list(STORE, 0, 100)).thenReturn(new PageImpl<>(List.of(
                 new CatalogArticle(ARTICLE, STORE, "Bakery", "Bread", null, 250L,
                         ArticleType.PRODUCT, true, List.of())),
                 PageRequest.of(0, 100), 1));
@@ -108,14 +107,14 @@ class OrderServiceContractTest {
 
         var result = new OrderReservationService.OrderReservations(ORDER, List.of());
         var lines = List.of(new OrderReservationService.Line(ARTICLE, 2));
-        when(reservations.reserve(eq(ORDER), eq(lines))).thenReturn(new OrderReservationService.Result(true, result));
+        when(reservations.reserve(ORDER, lines)).thenReturn(new OrderReservationService.Result(true, result));
         exchanges.add(exchange("reserve-created", "POST", RESERVE, REQUEST, 201));
-        when(reservations.reserve(eq(ORDER), eq(lines))).thenReturn(new OrderReservationService.Result(false, result));
+        when(reservations.reserve(ORDER, lines)).thenReturn(new OrderReservationService.Result(false, result));
         exchanges.add(exchange("reserve-replayed", "POST", RESERVE, REQUEST, 200));
-        when(reservations.reserve(eq(ORDER), eq(lines))).thenThrow(StockException.insufficientForOrder(
+        when(reservations.reserve(ORDER, lines)).thenThrow(StockException.insufficientForOrder(
                 List.of(new StockException.Shortage(ARTICLE, 2, 1))));
         exchanges.add(exchange("insufficient-stock", "POST", RESERVE, REQUEST, 409));
-        doThrow(StockException.articlesNotFound(List.of(ARTICLE))).when(reservations).reserve(eq(ORDER), eq(lines));
+        doThrow(StockException.articlesNotFound(List.of(ARTICLE))).when(reservations).reserve(ORDER, lines);
         exchanges.add(exchange("article-not-found", "POST", RESERVE, REQUEST, 404));
         exchanges.add(exchange("invalid-request", "POST", RESERVE,
                 REQUEST.replace("\"quantity\":2", "\"quantity\":0"), 400));

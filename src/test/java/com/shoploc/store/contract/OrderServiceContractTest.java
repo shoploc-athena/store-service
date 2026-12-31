@@ -195,8 +195,10 @@ class OrderServiceContractTest {
         assertThat(docs.at("/components/schemas/ReserveRequest/properties/lines/maxItems").asInt()).isEqualTo(100);
         assertField(docs, "ReservationLine", "articleId", "string", "uuid");
         assertField(docs, "ReservationLine", "quantity", "integer", "int32");
-        assertThat(docs.at("/components/schemas/ReservationLine/properties/quantity/exclusiveMinimum").asInt())
-                .isZero();
+        JsonNode quantityMinimum = docs.at(
+                "/components/schemas/ReservationLine/properties/quantity/exclusiveMinimum");
+        assertThat(quantityMinimum.isNumber()).as("quantity exclusiveMinimum is present").isTrue();
+        assertThat(quantityMinimum.asInt()).as("quantity exclusiveMinimum").isZero();
         for (var entry : Map.of("type", "apiKey", "in", "header", "name", "X-Internal-Api-Key").entrySet()) {
             assertThat(docs.at("/components/securitySchemes/internalApiKey/" + entry.getKey()).asString())
                     .isEqualTo(entry.getValue());

@@ -441,7 +441,12 @@ A token is refused with `401` if it is missing, expired, modified, or issued for
 | `/internal/**` | Header `X-Internal-Api-Key` with `INTERNAL_API_KEY` (no user token) |
 | Any other route | Valid token |
 
-Errors are returned as `application/problem+json` with a `code` field (`UNAUTHORIZED`, `FORBIDDEN`, `STORE_NOT_FOUND`).
+A **restricted token** (claim `pwd_change_required: true`, issued by the user-service when the password must be
+changed at first login) is refused with `403 PASSWORD_CHANGE_REQUIRED` on every route, public routes included.
+The password is changed in the user-service only. A token without this claim, or with `false`, is not affected.
+
+Errors are returned as `application/problem+json` with a `code` field (`UNAUTHORIZED`, `FORBIDDEN`,
+`PASSWORD_CHANGE_REQUIRED`, `STORE_NOT_FOUND`).
 
 In Swagger (`/swagger-ui.html`), use the **Authorize** button and paste the token.
 

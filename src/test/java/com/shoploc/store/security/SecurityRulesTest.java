@@ -1,5 +1,6 @@
 package com.shoploc.store.security;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -152,6 +153,58 @@ class SecurityRulesTest {
     void internalKeyDoesNotOpenTheUserRoutes() throws Exception {
         mockMvc.perform(get("/api/private-probe").header(InternalApiKeyFilter.HEADER, INTERNAL_KEY))
                 .andExpect(status().isUnauthorized());
+    }
+
+    // ---- 403 PASSWORD_CHANGE_REQUIRED: restricted token (claim pwd_change_required) ----
+
+    @Test
+    void restrictedTokenOnAPrivateRouteGives403PasswordChangeRequired() throws Exception {
+        String token = TestTokens.withPasswordChangeRequired("lille", user, "ASSOCIATION", true);
+
+        mockMvc.perform(get("/api/private-probe").header("Authorization", bearer(token)))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.code").value("PASSWORD_CHANGE_REQUIRED"))
+                .andExpect(jsonPath("$.detail").value("The password must be changed before any other action"));
+    }
+
+    @Test
+    void restrictedTokenOfAMerchantOnHisOwnStoreGives403PasswordChangeRequired() throws Exception {
+        String token = TestTokens.withPasswordChangeRequired("lille", user, "MERCHANT", true);
+
+        mockMvc.perform(get("/api/stores/" + UUID.randomUUID() + "/probe").header("Authorization", bearer(token)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PASSWORD_CHANGE_REQUIRED"));
+        // Refused before reaching the controller: the store is never read.
+        verifyNoInteractions(storeRepository);
+    }
+
+    @Test
+    void restrictedTokenOnAPublicRouteGives403PasswordChangeRequired() throws Exception {
+        String token = TestTokens.withPasswordChangeRequired("lille", user, "ASSOCIATION", true);
+
+        mockMvc.perform(get("/api/products").header("Authorization", bearer(token)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PASSWORD_CHANGE_REQUIRED"));
+    }
+
+    @Test
+    void restrictedTokenFromAnotherCityStillGives401() throws Exception {
+        // The city is checked first: a token of another city is invalid here, restricted or not.
+        String token = TestTokens.withPasswordChangeRequired("paris", user, "ASSOCIATION", true);
+
+        mockMvc.perform(get("/api/private-probe").header("Authorization", bearer(token)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
+    void claimSetToFalseKeepsTheCurrentBehaviour() throws Exception {
+        String token = TestTokens.withPasswordChangeRequired("lille", user, "CUSTOMER", false);
+
+        mockMvc.perform(get("/api/private-probe").header("Authorization", bearer(token)))
+                .andExpect(status().isOk());
     }
 
     // ---- 403, 404, 200: merchant routes ----
